@@ -46,4 +46,25 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    // Add these relationships to your User model
+public function profile()
+{
+    return $this->hasOne(UserProfile::class);
+}
+
+public function activities()
+{
+    return $this->hasMany(Activity::class);
+}
+
+public function heartRates()
+{
+    return $this->hasMany(HeartRate::class);
+}
+
+public function workouts()
+{
+    return $this->hasMany(Workout::class);
+}
 }
