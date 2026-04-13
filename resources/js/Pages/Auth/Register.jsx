@@ -1,120 +1,85 @@
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
-import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { router } from '@inertiajs/react';
+import { useAuth } from '../../context/AuthContext';
 
 export default function Register() {
-    const { data, setData, post, processing, errors, reset } = useForm({
-        name: '',
-        email: '',
-        password: '',
-        password_confirmation: '',
-    });
+    const { register } = useAuth();
 
-    const submit = (e) => {
-        e.preventDefault();
+    const [form, setForm]     = useState({ name: '', email: '', password: '', password_confirmation: '' });
+    const [error, setError]   = useState('');
+    const [loading, setLoading] = useState(false);
 
-        post(route('register'), {
-            onFinish: () => reset('password', 'password_confirmation'),
-        });
+    const handleChange = (e) => {
+        setForm({ ...form, [e.target.name]: e.target.value });
     };
 
+    const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (form.password !== form.password_confirmation) {
+        setError('Passwords do not match.');
+        return;
+    }
+    setLoading(true);
+    try {
+        await register(form.name, form.email, form.password, form.password_confirmation);
+        router.visit('/dashboard');
+    } catch (err) {
+        setError(err.response?.data?.message || 'Registration failed. Please try again.');
+    } finally {
+        setLoading(false);
+    }
+};
+
     return (
-        <GuestLayout>
-            <Head title="Register" />
+        <div style={styles.container}>
+            <div style={styles.card}>
+                <h1 style={styles.title}>Fitness Tracker</h1>
+                <p style={styles.subtitle}>Create your account</p>
 
-            <form onSubmit={submit}>
-                <div>
-                    <InputLabel htmlFor="name" value="Name" />
+                {error && <div style={styles.error}>{error}</div>}
 
-                    <TextInput
-                        id="name"
-                        name="name"
-                        value={data.name}
-                        className="mt-1 block w-full"
-                        autoComplete="name"
-                        isFocused={true}
-                        onChange={(e) => setData('name', e.target.value)}
-                        required
-                    />
+                <form onSubmit={handleSubmit}>
+                    <div style={styles.field}>
+                        <label style={styles.label}>Name</label>
+                        <input style={styles.input} type="text" name="name" value={form.name} onChange={handleChange} placeholder="Your name" required />
+                    </div>
+                    <div style={styles.field}>
+                        <label style={styles.label}>Email</label>
+                        <input style={styles.input} type="email" name="email" value={form.email} onChange={handleChange} placeholder="you@example.com" required />
+                    </div>
+                    <div style={styles.field}>
+                        <label style={styles.label}>Password</label>
+                        <input style={styles.input} type="password" name="password" value={form.password} onChange={handleChange} placeholder="Min. 8 characters" required />
+                    </div>
+                    <div style={styles.field}>
+                        <label style={styles.label}>Confirm Password</label>
+                        <input style={styles.input} type="password" name="password_confirmation" value={form.password_confirmation} onChange={handleChange} placeholder="Repeat password" required />
+                    </div>
 
-                    <InputError message={errors.name} className="mt-2" />
-                </div>
+                    <button style={styles.button} type="submit" disabled={loading}>
+                        {loading ? 'Creating account...' : 'Create account'}
+                    </button>
+                </form>
 
-                <div className="mt-4">
-                    <InputLabel htmlFor="email" value="Email" />
-
-                    <TextInput
-                        id="email"
-                        type="email"
-                        name="email"
-                        value={data.email}
-                        className="mt-1 block w-full"
-                        autoComplete="username"
-                        onChange={(e) => setData('email', e.target.value)}
-                        required
-                    />
-
-                    <InputError message={errors.email} className="mt-2" />
-                </div>
-
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
-
-                    <TextInput
-                        id="password"
-                        type="password"
-                        name="password"
-                        value={data.password}
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                        onChange={(e) => setData('password', e.target.value)}
-                        required
-                    />
-
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
-
-                <div className="mt-4">
-                    <InputLabel
-                        htmlFor="password_confirmation"
-                        value="Confirm Password"
-                    />
-
-                    <TextInput
-                        id="password_confirmation"
-                        type="password"
-                        name="password_confirmation"
-                        value={data.password_confirmation}
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
-                        }
-                        required
-                    />
-
-                    <InputError
-                        message={errors.password_confirmation}
-                        className="mt-2"
-                    />
-                </div>
-
-                <div className="mt-4 flex items-center justify-end">
-                    <Link
-                        href={route('login')}
-                        className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                    >
-                        Already registered?
-                    </Link>
-
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Register
-                    </PrimaryButton>
-                </div>
-            </form>
-        </GuestLayout>
+                <p style={styles.link}>
+                    Already have an account?{' '}
+                    <a href="/login">Sign in</a>
+                </p>
+            </div>
+        </div>
     );
 }
+
+const styles = {
+    container: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f3f4f6' },
+    card:      { background: '#fff', padding: '2rem', borderRadius: '12px', width: '100%', maxWidth: '400px', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' },
+    title:     { fontSize: '24px', fontWeight: '600', margin: '0 0 4px', textAlign: 'center' },
+    subtitle:  { color: '#6b7280', textAlign: 'center', margin: '0 0 24px', fontSize: '14px' },
+    field:     { marginBottom: '16px' },
+    label:     { display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px', color: '#374151' },
+    input:     { width: '100%', padding: '10px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' },
+    button:    { width: '100%', padding: '11px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '15px', fontWeight: '500', cursor: 'pointer', marginTop: '8px' },
+    error:     { background: '#fef2f2', color: '#dc2626', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: '16px' },
+    link:      { textAlign: 'center', fontSize: '13px', color: '#6b7280', marginTop: '16px' },
+};
