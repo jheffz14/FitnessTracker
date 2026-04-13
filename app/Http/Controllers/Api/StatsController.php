@@ -1,0 +1,335 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Carbon\Carbon;
+
+
+
+class StatsController extends Controller
+{
+private string $tz = 'Asia/Manila';
+
+    // GET /api/stats/summary — everything in one call
+    public function summary(Request $request)
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'daily'   => $this->getDailyStats($user),
+            'weekly'  => $this->getWeeklyStats($user),
+            'streak'  => $this->getStreak($user),
+            'bmi'     => $this->getBMI($user),
+            'weight'  => $this->getWeightProgress($user),
+            'heart'   => $this->getHeartRateTrend($user),
+            'tips'    => $this->getHealthTips($user),
+        ]);
+    }
+
+    // GET /api/stats/daily
+    public function daily(Request $request)
+    {
+        return response()->json($this->getDailyStats($request->user()));
+    }
+
+    // GET /api/stats/weekly
+    public function weekly(Request $request)
+    {
+        return response()->json($this->getWeeklyStats($request->user()));
+    }
+
+    // GET /api/stats/monthly
+    public function monthly(Request $request)
+    {
+        $user  = $request->user();
+          $today = Carbon::today($this->tz);   // ← add timezone
+
+        // Last 6 months breakdown
+        $months = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $month = $today->copy()->subMonths($i);
+            $data  = $user->activities()
+                ->whereYear('recorded_date', $month->year)
+                ->whereMonth('recorded_date', $month->month)
+                ->selectRaw('SUM(steps) as total_steps, SUM(calories) as total_calories, SUM(distance) as total_distance, SUM(active_minutes) as total_active_minutes, COUNT(*) as days_logged')
+                ->first();
+
+            $months[] = [
+                'month'               => $month->format('M Y'),
+                'total_steps'         => (int)($data->total_steps ?? 0),
+                'total_calories'      => (int)($data->total_calories ?? 0),
+                'total_distance'      => round($data->total_distance ?? 0, 2),
+                'total_active_minutes'=> (int)($data->total_active_minutes ?? 0),
+                'days_logged'         => (int)($data->days_logged ?? 0),
+            ];
+        }
+
+        return response()->json($months);
+    }
+
+    // ─── Private calculation methods ──────────────────────────────
+
+    private function getDailyStats($user)
+    {
+         $today   = Carbon::today($this->tz);  // ← add timezone
+        $profile = $user->profile;
+
+        $activity = $user->activities()
+            ->whereDate('recorded_date', $today)
+            ->selectRaw('SUM(steps) as steps, SUM(calories) as calories, SUM(distance) as distance, SUM(active_minutes) as active_minutes')
+            ->first();
+
+        $steps          = (int)($activity->steps ?? 0);
+        $calories       = (int)($activity->calories ?? 0);
+        $distance       = round($activity->distance ?? 0, 2);
+        $activeMinutes  = (int)($activity->active_minutes ?? 0);
+
+        $stepsGoal      = $profile->daily_steps_goal ?? 8000;
+        $caloriesGoal   = $profile->daily_calories_goal ?? 500;
+        $activeGoal     = $profile->daily_active_minutes_goal ?? 30;
+
+        return [
+            'steps'               => $steps,
+            'calories'            => $calories,
+            'distance'            => $distance,
+            'active_minutes'      => $activeMinutes,
+            'steps_goal'          => $stepsGoal,
+            'calories_goal'       => $caloriesGoal,
+            'active_minutes_goal' => $activeGoal,
+            'steps_pct'           => min(100, $stepsGoal > 0 ? round(($steps / $stepsGoal) * 100) : 0),
+            'calories_pct'        => min(100, $caloriesGoal > 0 ? round(($calories / $caloriesGoal) * 100) : 0),
+            'active_pct'          => min(100, $activeGoal > 0 ? round(($activeMinutes / $activeGoal) * 100) : 0),
+            'steps_met'           => $steps >= $stepsGoal,
+            'calories_met'        => $calories >= $caloriesGoal,
+            'active_met'          => $activeMinutes >= $activeGoal,
+        ];
+    }
+
+    private function getWeeklyStats($user)
+    {
+          $thisWeekStart = Carbon::now($this->tz)->startOfWeek();
+    $lastWeekStart = Carbon::now($this->tz)->subWeek()->startOfWeek();
+    $lastWeekEnd   = Carbon::now($this->tz)->subWeek()->endOfWeek();
+
+        $thisWeek = $user->activities()
+            ->where('recorded_date', '>=', $thisWeekStart)
+            ->selectRaw('SUM(steps) as steps, SUM(calories) as calories, SUM(distance) as distance, COUNT(*) as days')
+            ->first();
+
+        $lastWeek = $user->activities()
+            ->whereBetween('recorded_date', [$lastWeekStart, $lastWeekEnd])
+            ->selectRaw('SUM(steps) as steps, SUM(calories) as calories, SUM(distance) as distance, COUNT(*) as days')
+            ->first();
+
+        $thisSteps = (int)($thisWeek->steps ?? 0);
+        $lastSteps = (int)($lastWeek->steps ?? 0);
+
+        // Daily breakdown for chart
+        $dailyBreakdown = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day = Carbon::now($this->tz)->subDays($i);  // ← add timezone
+            $dayData  = $user->activities()
+                ->whereDate('recorded_date', $day)
+                ->selectRaw('SUM(steps) as steps, SUM(calories) as calories')
+                ->first();
+
+            $dailyBreakdown[] = [
+                'day'      => $day->format('D'),
+                'date'     => $day->format('M d'),
+                'steps'    => (int)($dayData->steps ?? 0),
+                'calories' => (int)($dayData->calories ?? 0),
+            ];
+        }
+
+        return [
+            'this_week' => [
+                'steps'    => $thisSteps,
+                'calories' => (int)($thisWeek->calories ?? 0),
+                'distance' => round($thisWeek->distance ?? 0, 2),
+                'days'     => (int)($thisWeek->days ?? 0),
+            ],
+            'last_week' => [
+                'steps'    => $lastSteps,
+                'calories' => (int)($lastWeek->calories ?? 0),
+                'distance' => round($lastWeek->distance ?? 0, 2),
+                'days'     => (int)($lastWeek->days ?? 0),
+            ],
+            'steps_change_pct' => $lastSteps > 0
+                ? round((($thisSteps - $lastSteps) / $lastSteps) * 100)
+                : 0,
+            'daily_breakdown'  => $dailyBreakdown,
+        ];
+    }
+
+    private function getStreak($user)
+    {
+        $streak  = 0;
+       $day    = Carbon::today($this->tz);
+        // Count backwards from today
+        while (true) {
+            $hasActivity = $user->activities()
+                ->whereDate('recorded_date', $day)
+                ->exists();
+
+            if (!$hasActivity) break;
+
+            $streak++;
+            $day->subDay();
+        }
+
+        return [
+            'current_streak' => $streak,
+            'message'        => $streak === 0
+                ? 'Log an activity today to start your streak!'
+                : ($streak === 1 ? '1 day streak — keep going!' : "{$streak} day streak — great work! 🔥"),
+        ];
+    }
+
+    private function getBMI($user)
+    {
+        $profile = $user->profile;
+
+        if (!$profile || !$profile->weight || !$profile->height) {
+            return ['bmi' => null, 'category' => null, 'message' => 'Add your weight and height in Profile to see BMI'];
+        }
+
+        $heightM = $profile->height / 100;
+        $bmi     = round($profile->weight / ($heightM * $heightM), 1);
+
+        $category = match(true) {
+            $bmi < 18.5 => 'Underweight',
+            $bmi < 25.0 => 'Normal weight',
+            $bmi < 30.0 => 'Overweight',
+            default     => 'Obese',
+        };
+
+        $color = match($category) {
+            'Normal weight' => 'green',
+            'Underweight'   => 'blue',
+            'Overweight'    => 'orange',
+            default         => 'red',
+        };
+
+        return [
+            'bmi'      => $bmi,
+            'category' => $category,
+            'color'    => $color,
+            'message'  => "BMI {$bmi} — {$category}",
+        ];
+    }
+
+    private function getWeightProgress($user)
+    {
+        $logs = $user->weightLogs()
+            ->orderBy('recorded_date', 'asc')
+            ->get(['weight', 'recorded_date']);
+
+        if ($logs->count() < 2) {
+            return [
+                'logs'    => $logs,
+                'change'  => null,
+                'message' => 'Log your weight regularly to track progress',
+            ];
+        }
+
+        $first  = $logs->first();
+        $latest = $logs->last();
+        $change = round($latest->weight - $first->weight, 2);
+
+        return [
+            'logs'          => $logs,
+            'starting'      => $first->weight,
+            'current'       => $latest->weight,
+            'change'        => $change,
+            'change_label'  => $change > 0 ? "+{$change} kg gained" : abs($change) . " kg lost",
+            'direction'     => $change > 0 ? 'up' : 'down',
+            'message'       => $change > 0
+                ? "You've gained {$change}kg since you started tracking"
+                : "You've lost " . abs($change) . "kg since you started tracking 💪",
+        ];
+    }
+
+    private function getHeartRateTrend($user)
+    {
+        $recent = $user->heartRates()
+            ->orderBy('recorded_at', 'desc')
+            ->limit(10)
+            ->get(['bpm', 'resting_bpm', 'recorded_at']);
+
+        if ($recent->isEmpty()) {
+            return ['trend' => null, 'message' => 'Log heart rate data to see trends'];
+        }
+
+        $avgBpm        = round($recent->avg('bpm'));
+        $avgRestingBpm = round($recent->whereNotNull('resting_bpm')->avg('resting_bpm'));
+
+        $zone = match(true) {
+            $avgRestingBpm < 60  => ['label' => 'Athlete', 'color' => 'green'],
+            $avgRestingBpm < 70  => ['label' => 'Excellent', 'color' => 'green'],
+            $avgRestingBpm < 80  => ['label' => 'Good', 'color' => 'blue'],
+            $avgRestingBpm < 90  => ['label' => 'Above average', 'color' => 'orange'],
+            default              => ['label' => 'High — consider seeing a doctor', 'color' => 'red'],
+        };
+
+        return [
+            'avg_bpm'         => $avgBpm,
+            'avg_resting_bpm' => $avgRestingBpm ?: null,
+            'zone'            => $zone,
+            'recent'          => $recent,
+            'message'         => $avgRestingBpm
+                ? "Avg resting BPM: {$avgRestingBpm} — {$zone['label']}"
+                : "Avg BPM: {$avgBpm}",
+        ];
+    }
+
+    private function getHealthTips($user)
+    {
+        $tips  = [];
+        $today = Carbon::today($this->tz);
+
+        // Check today's activity
+        $todayActivity = $user->activities()
+            ->whereDate('recorded_date', $today)
+            ->selectRaw('SUM(steps) as steps, SUM(active_minutes) as active_minutes')
+            ->first();
+
+        $profile = $user->profile;
+        $stepsGoal = $profile->daily_steps_goal ?? 8000;
+
+        if (!$todayActivity || $todayActivity->steps < $stepsGoal) {
+            $tips[] = ['icon' => '👟', 'text' => 'You haven\'t hit your step goal today. A short walk can help!'];
+        }
+
+        // Check workout frequency
+        $workoutsThisWeek = $user->workouts()
+            ->where('started_at', '>=', Carbon::now()->startOfWeek())
+            ->count();
+
+        if ($workoutsThisWeek === 0) {
+            $tips[] = ['icon' => '💪', 'text' => 'No workouts logged this week. Even 20 minutes makes a difference!'];
+        } elseif ($workoutsThisWeek >= 3) {
+            $tips[] = ['icon' => '🌟', 'text' => "Great job! {$workoutsThisWeek} workouts this week. Keep it up!"];
+        }
+
+        // BMI tip
+        $bmi = $this->getBMI($user);
+        if ($bmi['bmi'] && $bmi['category'] === 'Overweight') {
+            $tips[] = ['icon' => '🥗', 'text' => 'Your BMI suggests focusing on cardio and a balanced diet.'];
+        }
+
+        // Heart rate tip
+        $latestHR = $user->heartRates()->latest('recorded_at')->first();
+        if ($latestHR && $latestHR->resting_bpm > 80) {
+            $tips[] = ['icon' => '❤️', 'text' => 'Your resting heart rate is high. Try deep breathing or meditation.'];
+        }
+
+        // Default tip if none
+        if (empty($tips)) {
+            $tips[] = ['icon' => '🏆', 'text' => 'You\'re doing great! Keep logging your activities consistently.'];
+        }
+
+        return $tips;
+    }
+}

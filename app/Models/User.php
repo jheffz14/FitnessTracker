@@ -67,4 +67,10 @@ public function workouts()
 {
     return $this->hasMany(Workout::class);
 }
+
+public function weightLogs()
+{
+    return $this->hasMany(WeightLog::class);
+}
+
 }

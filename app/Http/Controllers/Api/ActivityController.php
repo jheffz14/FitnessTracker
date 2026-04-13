@@ -29,9 +29,16 @@ class ActivityController extends Controller
             'recorded_date'  => 'required|date',
         ]);
 
-        $activity = $request->user()->activities()->create($validated);
+         // Auto-calculate active minutes from start and end time
+    $start = \Carbon\Carbon::parse($validated['start_time']);
+    $end   = \Carbon\Carbon::parse($validated['end_time']);
+    $validated['active_minutes'] = (int) $start->diffInMinutes($end);
 
-        return response()->json($activity, 201);
+    // Remove start/end time — not stored separately
+    unset($validated['start_time'], $validated['end_time']);
+
+    $activity = $request->user()->activities()->create($validated);
+    return response()->json($activity, 201);
     }
 
     // GET /api/activities/{id}
@@ -54,8 +61,16 @@ class ActivityController extends Controller
             'recorded_date'  => 'sometimes|date',
         ]);
 
-        $activity->update($validated);
-        return response()->json($activity);
+
+    if (isset($validated['start_time']) && isset($validated['end_time'])) {
+        $start = \Carbon\Carbon::parse($validated['start_time']);
+        $end   = \Carbon\Carbon::parse($validated['end_time']);
+        $validated['active_minutes'] = (int) $start->diffInMinutes($end);
+        unset($validated['start_time'], $validated['end_time']);
+    }
+
+    $activity->update($validated);
+    return response()->json($activity);
     }
 
     // DELETE /api/activities/{id}

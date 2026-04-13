@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\HeartRateController;
 use App\Http\Controllers\Api\WorkoutController;
+use App\Http\Controllers\Api\StatsController;
+use App\Http\Controllers\Api\WeightLogController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes (no token needed)
@@ -32,5 +34,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Workouts
     Route::apiResource('/workouts', WorkoutController::class);
+
+    // Stats:
+Route::prefix('stats')->group(function () {
+    Route::get('/summary', [StatsController::class, 'summary']);
+    Route::get('/daily',   [StatsController::class, 'daily']);
+    Route::get('/weekly',  [StatsController::class, 'weekly']);
+    Route::get('/monthly', [StatsController::class, 'monthly']);
+});
+
+Route::apiResource('/weight-logs', WeightLogController::class)->only(['index', 'store', 'destroy']);
+
+
 });
 
