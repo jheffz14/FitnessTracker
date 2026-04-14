@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\ExerciseLogController;
 use App\Http\Controllers\Api\HeartRateController;
 use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\WeightLogController;
+use App\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
@@ -47,11 +48,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/monthly', [StatsController::class, 'monthly']);
     });
 
-  //middle ware
+  //middle ware isAdmin
   Route::middleware(['auth:sanctum', 'isAdmin'])->group(function () {
-    Route::get('/admin/users', function () {
-        return \App\Models\User::all();
-    });
+    Route::get('/admin/users', [AdminController::class, 'index']);
+    Route::put('/admin/users/{id}/role', [AdminController::class, 'updateRole']);
+    Route::delete('/admin/users/{id}', [AdminController::class, 'destroy']);
 });
 
 });
