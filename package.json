@@ -23,6 +23,7 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
+        "@google/genai": "^1.50.0",
         "recharts": "^3.8.1"
     }
 }

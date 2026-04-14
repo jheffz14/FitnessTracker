@@ -46,4 +46,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/weekly',  [StatsController::class, 'weekly']);
         Route::get('/monthly', [StatsController::class, 'monthly']);
     });
+
+  //middle ware
+  Route::middleware(['auth:sanctum', 'isAdmin'])->group(function () {
+    Route::get('/admin/users', function () {
+        return \App\Models\User::all();
+    });
+});
+
 });
