@@ -41,151 +41,190 @@ private string $tz = 'Asia/Manila';
     }
 
     // GET /api/stats/monthly
-    public function monthly(Request $request)
-    {
-        $user  = $request->user();
-          $today = Carbon::today($this->tz);   // ← add timezone
+   public function monthly(Request $request)
+{
+    $user  = $request->user();
+    $today = Carbon::today($this->tz);
 
-        // Last 6 months breakdown
-        $months = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $month = $today->copy()->subMonths($i);
-            $data  = $user->activities()
-                ->whereYear('recorded_date', $month->year)
-                ->whereMonth('recorded_date', $month->month)
-                ->selectRaw('SUM(steps) as total_steps, SUM(calories) as total_calories, SUM(distance) as total_distance, SUM(active_minutes) as total_active_minutes, COUNT(*) as days_logged')
-                ->first();
+    $months = [];
+    for ($i = 5; $i >= 0; $i--) {
+        $month = $today->copy()->subMonths($i);
+        $data  = $user->exerciseLogs()
+            ->whereYear('exercise_date', $month->year)
+            ->whereMonth('exercise_date', $month->month)
+            ->selectRaw('
+                COALESCE(SUM(steps), 0) as total_steps,
+                COALESCE(SUM(calories_burned), 0) as total_calories,
+                COALESCE(SUM(distance), 0) as total_distance,
+                COALESCE(SUM(duration_minutes), 0) as total_active_minutes,
+                COUNT(*) as days_logged
+            ')
+            ->first();
 
-            $months[] = [
-                'month'               => $month->format('M Y'),
-                'total_steps'         => (int)($data->total_steps ?? 0),
-                'total_calories'      => (int)($data->total_calories ?? 0),
-                'total_distance'      => round($data->total_distance ?? 0, 2),
-                'total_active_minutes'=> (int)($data->total_active_minutes ?? 0),
-                'days_logged'         => (int)($data->days_logged ?? 0),
-            ];
-        }
-
-        return response()->json($months);
+        $months[] = [
+            'month'                => $month->format('M Y'),
+            'total_steps'          => (int)($data->total_steps ?? 0),
+            'total_calories'       => (int)($data->total_calories ?? 0),
+            'total_distance'       => round($data->total_distance ?? 0, 2),
+            'total_active_minutes' => (int)($data->total_active_minutes ?? 0),
+            'days_logged'          => (int)($data->days_logged ?? 0),
+        ];
     }
+
+    return response()->json($months);
+}
 
     // ─── Private calculation methods ──────────────────────────────
 
-    private function getDailyStats($user)
-    {
-         $today   = Carbon::today($this->tz);  // ← add timezone
-        $profile = $user->profile;
+   private function getDailyStats($user)
+{
+    $today   = Carbon::today($this->tz);
+    $profile = $user->profile;
 
-        $activity = $user->activities()
-            ->whereDate('recorded_date', $today)
-            ->selectRaw('SUM(steps) as steps, SUM(calories) as calories, SUM(distance) as distance, SUM(active_minutes) as active_minutes')
-            ->first();
+    // Get today's exercise broken down by type
+    $todayLogs = $user->exerciseLogs()
+        ->whereDate('exercise_date', $today)
+        ->get();
 
-        $steps          = (int)($activity->steps ?? 0);
-        $calories       = (int)($activity->calories ?? 0);
-        $distance       = round($activity->distance ?? 0, 2);
-        $activeMinutes  = (int)($activity->active_minutes ?? 0);
+    $steps         = (int)$todayLogs->sum('steps');
+    $calories      = (int)$todayLogs->sum('calories_burned');
+    $distance      = round($todayLogs->sum('distance'), 2);
+    $activeMinutes = (int)$todayLogs->sum('duration_minutes');
 
-        $stepsGoal      = $profile->daily_steps_goal ?? 8000;
-        $caloriesGoal   = $profile->daily_calories_goal ?? 500;
-        $activeGoal     = $profile->daily_active_minutes_goal ?? 30;
+    // Types logged today
+    $typesLogged = $todayLogs->pluck('type')->unique()->values()->toArray();
 
+    // Per-type breakdown
+    $breakdown = $todayLogs->groupBy('type')->map(function($logs, $type) {
         return [
-            'steps'               => $steps,
-            'calories'            => $calories,
-            'distance'            => $distance,
-            'active_minutes'      => $activeMinutes,
-            'steps_goal'          => $stepsGoal,
-            'calories_goal'       => $caloriesGoal,
-            'active_minutes_goal' => $activeGoal,
-            'steps_pct'           => min(100, $stepsGoal > 0 ? round(($steps / $stepsGoal) * 100) : 0),
-            'calories_pct'        => min(100, $caloriesGoal > 0 ? round(($calories / $caloriesGoal) * 100) : 0),
-            'active_pct'          => min(100, $activeGoal > 0 ? round(($activeMinutes / $activeGoal) * 100) : 0),
-            'steps_met'           => $steps >= $stepsGoal,
-            'calories_met'        => $calories >= $caloriesGoal,
-            'active_met'          => $activeMinutes >= $activeGoal,
+            'type'             => $type,
+            'duration_minutes' => (int)$logs->sum('duration_minutes'),
+            'calories'         => (int)$logs->sum('calories_burned'),
+            'distance'         => round($logs->sum('distance'), 2),
+            'steps'            => (int)$logs->sum('steps'),
+            'sessions'         => $logs->count(),
         ];
-    }
+    })->values();
+
+    $stepsGoal    = $profile->daily_steps_goal ?? 8000;
+    $caloriesGoal = $profile->daily_calories_goal ?? 500;
+    $activeGoal   = $profile->daily_active_minutes_goal ?? 30;
+
+    return [
+        'steps'               => $steps,
+        'calories'            => $calories,
+        'distance'            => $distance,
+        'active_minutes'      => $activeMinutes,
+        'steps_goal'          => $stepsGoal,
+        'calories_goal'       => $caloriesGoal,
+        'active_minutes_goal' => $activeGoal,
+        'steps_pct'           => min(100, $stepsGoal > 0 ? round(($steps / $stepsGoal) * 100) : 0),
+        'calories_pct'        => min(100, $caloriesGoal > 0 ? round(($calories / $caloriesGoal) * 100) : 0),
+        'active_pct'          => min(100, $activeGoal > 0 ? round(($activeMinutes / $activeGoal) * 100) : 0),
+        'steps_met'           => $steps >= $stepsGoal,
+        'calories_met'        => $calories >= $caloriesGoal,
+        'active_met'          => $activeMinutes >= $activeGoal,
+        'types_logged'        => $typesLogged,
+        'breakdown'           => $breakdown,
+        'sessions_today'      => $todayLogs->count(),
+    ];
+}
 
     private function getWeeklyStats($user)
-    {
-          $thisWeekStart = Carbon::now($this->tz)->startOfWeek();
+{
+    $thisWeekStart = Carbon::now($this->tz)->startOfWeek();
     $lastWeekStart = Carbon::now($this->tz)->subWeek()->startOfWeek();
     $lastWeekEnd   = Carbon::now($this->tz)->subWeek()->endOfWeek();
 
-        $thisWeek = $user->activities()
-            ->where('recorded_date', '>=', $thisWeekStart)
-            ->selectRaw('SUM(steps) as steps, SUM(calories) as calories, SUM(distance) as distance, COUNT(*) as days')
+    $thisWeek = $user->exerciseLogs()
+        ->where('exercise_date', '>=', $thisWeekStart)
+        ->selectRaw('
+            COALESCE(SUM(steps), 0) as steps,
+            COALESCE(SUM(calories_burned), 0) as calories,
+            COALESCE(SUM(distance), 0) as distance,
+            COUNT(*) as days
+        ')
+        ->first();
+
+    $lastWeek = $user->exerciseLogs()
+        ->whereBetween('exercise_date', [$lastWeekStart, $lastWeekEnd])
+        ->selectRaw('
+            COALESCE(SUM(steps), 0) as steps,
+            COALESCE(SUM(calories_burned), 0) as calories,
+            COALESCE(SUM(distance), 0) as distance,
+            COUNT(*) as days
+        ')
+        ->first();
+
+    $thisSteps = (int)($thisWeek->steps ?? 0);
+    $lastSteps = (int)($lastWeek->steps ?? 0);
+
+    // Daily breakdown for chart
+    $dailyBreakdown = [];
+    for ($i = 6; $i >= 0; $i--) {
+        $day     = Carbon::now($this->tz)->subDays($i);
+        $dayData = $user->exerciseLogs()
+            ->whereDate('exercise_date', $day)
+            ->selectRaw('
+                COALESCE(SUM(steps), 0) as steps,
+                COALESCE(SUM(calories_burned), 0) as calories,
+                COALESCE(SUM(duration_minutes), 0) as duration_minutes
+            ')
             ->first();
 
-        $lastWeek = $user->activities()
-            ->whereBetween('recorded_date', [$lastWeekStart, $lastWeekEnd])
-            ->selectRaw('SUM(steps) as steps, SUM(calories) as calories, SUM(distance) as distance, COUNT(*) as days')
-            ->first();
-
-        $thisSteps = (int)($thisWeek->steps ?? 0);
-        $lastSteps = (int)($lastWeek->steps ?? 0);
-
-        // Daily breakdown for chart
-        $dailyBreakdown = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $day = Carbon::now($this->tz)->subDays($i);  // ← add timezone
-            $dayData  = $user->activities()
-                ->whereDate('recorded_date', $day)
-                ->selectRaw('SUM(steps) as steps, SUM(calories) as calories')
-                ->first();
-
-            $dailyBreakdown[] = [
-                'day'      => $day->format('D'),
-                'date'     => $day->format('M d'),
-                'steps'    => (int)($dayData->steps ?? 0),
-                'calories' => (int)($dayData->calories ?? 0),
-            ];
-        }
-
-        return [
-            'this_week' => [
-                'steps'    => $thisSteps,
-                'calories' => (int)($thisWeek->calories ?? 0),
-                'distance' => round($thisWeek->distance ?? 0, 2),
-                'days'     => (int)($thisWeek->days ?? 0),
-            ],
-            'last_week' => [
-                'steps'    => $lastSteps,
-                'calories' => (int)($lastWeek->calories ?? 0),
-                'distance' => round($lastWeek->distance ?? 0, 2),
-                'days'     => (int)($lastWeek->days ?? 0),
-            ],
-            'steps_change_pct' => $lastSteps > 0
-                ? round((($thisSteps - $lastSteps) / $lastSteps) * 100)
-                : 0,
-            'daily_breakdown'  => $dailyBreakdown,
+        $dailyBreakdown[] = [
+            'day'              => $day->format('D'),
+            'date'             => $day->format('M d'),
+            'steps'            => (int)($dayData->steps ?? 0),
+            'calories'         => (int)($dayData->calories ?? 0),
+            'duration_minutes' => (int)($dayData->duration_minutes ?? 0),
         ];
     }
+
+    return [
+        'this_week' => [
+            'steps'    => $thisSteps,
+            'calories' => (int)($thisWeek->calories ?? 0),
+            'distance' => round($thisWeek->distance ?? 0, 2),
+            'days'     => (int)($thisWeek->days ?? 0),
+        ],
+        'last_week' => [
+            'steps'    => $lastSteps,
+            'calories' => (int)($lastWeek->calories ?? 0),
+            'distance' => round($lastWeek->distance ?? 0, 2),
+            'days'     => (int)($lastWeek->days ?? 0),
+        ],
+        'steps_change_pct' => $lastSteps > 0
+            ? round((($thisSteps - $lastSteps) / $lastSteps) * 100)
+            : 0,
+        'daily_breakdown' => $dailyBreakdown,
+    ];
+}
 
     private function getStreak($user)
-    {
-        $streak  = 0;
-       $day    = Carbon::today($this->tz);
-        // Count backwards from today
-        while (true) {
-            $hasActivity = $user->activities()
-                ->whereDate('recorded_date', $day)
-                ->exists();
+{
+    $streak = 0;
+    $day    = Carbon::today($this->tz);
 
-            if (!$hasActivity) break;
+    while (true) {
+        $hasActivity = $user->exerciseLogs()
+            ->whereDate('exercise_date', $day)
+            ->exists();
 
-            $streak++;
-            $day->subDay();
-        }
-
-        return [
-            'current_streak' => $streak,
-            'message'        => $streak === 0
-                ? 'Log an activity today to start your streak!'
-                : ($streak === 1 ? '1 day streak — keep going!' : "{$streak} day streak — great work! 🔥"),
-        ];
+        if (!$hasActivity) break;
+        $streak++;
+        $day->subDay();
     }
+
+    return [
+        'current_streak' => $streak,
+        'message'        => $streak === 0
+            ? 'Log an exercise today to start your streak!'
+            : ($streak === 1
+                ? '1 day streak — keep going!'
+                : "{$streak} day streak — great work! 🔥"),
+    ];
+}
 
     private function getBMI($user)
     {
@@ -285,51 +324,46 @@ private string $tz = 'Asia/Manila';
     }
 
     private function getHealthTips($user)
-    {
-        $tips  = [];
-        $today = Carbon::today($this->tz);
+{
+    $tips  = [];
+    $today = Carbon::today($this->tz);
 
-        // Check today's activity
-        $todayActivity = $user->activities()
-            ->whereDate('recorded_date', $today)
-            ->selectRaw('SUM(steps) as steps, SUM(active_minutes) as active_minutes')
-            ->first();
+    $todayExercise = $user->exerciseLogs()
+        ->whereDate('exercise_date', $today)
+        ->selectRaw('COALESCE(SUM(steps), 0) as steps, COALESCE(SUM(duration_minutes), 0) as duration_minutes')
+        ->first();
 
-        $profile = $user->profile;
-        $stepsGoal = $profile->daily_steps_goal ?? 8000;
+    $profile   = $user->profile;
+    $stepsGoal = $profile->daily_steps_goal ?? 8000;
 
-        if (!$todayActivity || $todayActivity->steps < $stepsGoal) {
-            $tips[] = ['icon' => '👟', 'text' => 'You haven\'t hit your step goal today. A short walk can help!'];
-        }
-
-        // Check workout frequency
-        $workoutsThisWeek = $user->workouts()
-            ->where('started_at', '>=', Carbon::now()->startOfWeek())
-            ->count();
-
-        if ($workoutsThisWeek === 0) {
-            $tips[] = ['icon' => '💪', 'text' => 'No workouts logged this week. Even 20 minutes makes a difference!'];
-        } elseif ($workoutsThisWeek >= 3) {
-            $tips[] = ['icon' => '🌟', 'text' => "Great job! {$workoutsThisWeek} workouts this week. Keep it up!"];
-        }
-
-        // BMI tip
-        $bmi = $this->getBMI($user);
-        if ($bmi['bmi'] && $bmi['category'] === 'Overweight') {
-            $tips[] = ['icon' => '🥗', 'text' => 'Your BMI suggests focusing on cardio and a balanced diet.'];
-        }
-
-        // Heart rate tip
-        $latestHR = $user->heartRates()->latest('recorded_at')->first();
-        if ($latestHR && $latestHR->resting_bpm > 80) {
-            $tips[] = ['icon' => '❤️', 'text' => 'Your resting heart rate is high. Try deep breathing or meditation.'];
-        }
-
-        // Default tip if none
-        if (empty($tips)) {
-            $tips[] = ['icon' => '🏆', 'text' => 'You\'re doing great! Keep logging your activities consistently.'];
-        }
-
-        return $tips;
+    if (!$todayExercise || $todayExercise->steps < $stepsGoal) {
+        $tips[] = ['icon' => '👟', 'text' => "You haven't hit your step goal today. A short walk can help!"];
     }
+
+    $workoutsThisWeek = $user->exerciseLogs()
+        ->where('exercise_date', '>=', Carbon::now($this->tz)->startOfWeek())
+        ->count();
+
+    if ($workoutsThisWeek === 0) {
+        $tips[] = ['icon' => '💪', 'text' => 'No exercise logged this week. Even 20 minutes makes a difference!'];
+    } elseif ($workoutsThisWeek >= 3) {
+        $tips[] = ['icon' => '🌟', 'text' => "{$workoutsThisWeek} sessions this week — excellent consistency!"];
+    }
+
+    $bmi = $this->getBMI($user);
+    if ($bmi['bmi'] && $bmi['category'] === 'Overweight') {
+        $tips[] = ['icon' => '🥗', 'text' => 'Your BMI suggests focusing on cardio and a balanced diet.'];
+    }
+
+    $latestHR = $user->heartRates()->latest('recorded_at')->first();
+    if ($latestHR && $latestHR->resting_bpm > 80) {
+        $tips[] = ['icon' => '❤️', 'text' => 'Your resting heart rate is elevated. Try deep breathing exercises.'];
+    }
+
+    if (empty($tips)) {
+        $tips[] = ['icon' => '🏆', 'text' => 'You\'re doing great! Keep logging consistently.'];
+    }
+
+    return $tips;
+}
 }

@@ -2,49 +2,48 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\UserProfileController;
-use App\Http\Controllers\Api\ActivityController;
+use App\Http\Controllers\Api\ExerciseLogController;
 use App\Http\Controllers\Api\HeartRateController;
-use App\Http\Controllers\Api\WorkoutController;
 use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\WeightLogController;
 use Illuminate\Support\Facades\Route;
 
-// Public routes (no token needed)
+// Public routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login',    [AuthController::class, 'login']);
 
-// Protected routes (token required)
+// Protected routes
 Route::middleware('auth:sanctum')->group(function () {
 
-       //auth
+    // Auth
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me',      [AuthController::class, 'me']);
 
-      // User Profile
+    // Profile
     Route::get('/profile',  [UserProfileController::class, 'show']);
     Route::post('/profile', [UserProfileController::class, 'store']);
 
-    // Activities
-    Route::apiResource('/activities', ActivityController::class);
+    // Exercise logs (unified)
+    Route::get('/exercise-logs',         [ExerciseLogController::class, 'index']);
+    Route::post('/exercise-logs',        [ExerciseLogController::class, 'store']);
+    Route::get('/exercise-logs/{id}',    [ExerciseLogController::class, 'show']);
+    Route::delete('/exercise-logs/{id}', [ExerciseLogController::class, 'destroy']);
 
-    // Heart Rates
-    Route::get('/heart-rates',       [HeartRateController::class, 'index']);
-    Route::post('/heart-rates',      [HeartRateController::class, 'store']);
-    Route::delete('/heart-rates/{id}', [HeartRateController::class, 'destroy']);
+    // Heart rates
+    Route::get('/heart-rates',           [HeartRateController::class, 'index']);
+    Route::post('/heart-rates',          [HeartRateController::class, 'store']);
+    Route::delete('/heart-rates/{id}',   [HeartRateController::class, 'destroy']);
 
-    // Workouts
-    Route::apiResource('/workouts', WorkoutController::class);
+    // Weight logs
+    Route::get('/weight-logs',           [WeightLogController::class, 'index']);
+    Route::post('/weight-logs',          [WeightLogController::class, 'store']);
+    Route::delete('/weight-logs/{id}',   [WeightLogController::class, 'destroy']);
 
-    // Stats:
-Route::prefix('stats')->group(function () {
-    Route::get('/summary', [StatsController::class, 'summary']);
-    Route::get('/daily',   [StatsController::class, 'daily']);
-    Route::get('/weekly',  [StatsController::class, 'weekly']);
-    Route::get('/monthly', [StatsController::class, 'monthly']);
+    // Stats
+    Route::prefix('stats')->group(function () {
+        Route::get('/summary', [StatsController::class, 'summary']);
+        Route::get('/daily',   [StatsController::class, 'daily']);
+        Route::get('/weekly',  [StatsController::class, 'weekly']);
+        Route::get('/monthly', [StatsController::class, 'monthly']);
+    });
 });
-
-Route::apiResource('/weight-logs', WeightLogController::class)->only(['index', 'store', 'destroy']);
-
-
-});
-

@@ -48,7 +48,11 @@ function HeartRateContent() {
         <div style={styles.page}>
             <Navbar />
             <div style={styles.content}>
-                <h2 style={styles.title}>❤️ Heart Rate Monitor</h2>
+               <h2 style={{ fontSize: '22px', fontWeight: '600', margin: '0 0 4px' }}>❤️ Resting Heart Rate</h2>
+<p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 1.5rem' }}>
+    Track your resting BPM — measured when you wake up before any activity.
+    Exercise heart rate is logged inside the Exercise Log.
+</p>
 
                 <div style={styles.card}>
                     <h3 style={styles.cardTitle}>Log Heart Rate</h3>

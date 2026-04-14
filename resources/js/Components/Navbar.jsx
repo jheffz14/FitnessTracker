@@ -8,13 +8,12 @@ export default function Navbar() {
         window.location.replace('/login');
     };
 
-    const links = [
-        { label: '📊 Dashboard', href: '/dashboard' },
-        { label: '🏃 Activities', href: '/activities' },
-        { label: '❤️ Heart Rate', href: '/heart-rate' },
-        { label: '💪 Workouts', href: '/workouts' },
-        { label: '👤 Profile', href: '/profile' },
-    ];
+   const links = [
+    { label: '📊 Dashboard', href: '/dashboard' },
+    { label: '🏃 Exercise',  href: '/exercise' },
+    { label: '❤️ Heart Rate', href: '/heart-rate' },
+    { label: '👤 Profile',   href: '/profile' },
+];
 
     const current = window.location.pathname;
 

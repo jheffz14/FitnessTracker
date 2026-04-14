@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 
 class UserProfileController extends Controller
 {
-    // GET /api/profile
     public function show(Request $request)
     {
         $profile = $request->user()->profile;
@@ -19,15 +18,18 @@ class UserProfileController extends Controller
         return response()->json($profile);
     }
 
-    // POST /api/profile
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'age'          => 'nullable|integer|min:1|max:120',
-            'weight'       => 'nullable|numeric|min:1|max:500',
-            'height'       => 'nullable|numeric|min:1|max:300',
-            'gender'       => 'nullable|in:male,female,other',
-            'fitness_goal' => 'nullable|in:lose_weight,build_muscle,improve_endurance,stay_active',
+            'age'                        => 'nullable|integer|min:1|max:120',
+            'weight'                     => 'nullable|numeric|min:1|max:500',
+            'height'                     => 'nullable|numeric|min:1|max:300',
+            'gender'                     => 'nullable|in:male,female,other',
+            'fitness_goal'               => 'nullable|in:lose_weight,build_muscle,improve_endurance,stay_active',
+            'daily_steps_goal'           => 'nullable|integer|min:100|max:100000',
+            'daily_calories_goal'        => 'nullable|integer|min:50|max:10000',
+            'daily_active_minutes_goal'  => 'nullable|integer|min:1|max:1440',
+            'target_weight'              => 'nullable|numeric|min:1|max:500',
         ]);
 
         $profile = $request->user()->profile()->updateOrCreate(

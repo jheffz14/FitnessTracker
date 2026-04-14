@@ -25,7 +25,8 @@ class ActivityController extends Controller
             'steps'          => 'required|integer|min:0',
             'distance'       => 'required|numeric|min:0',
             'calories'       => 'required|integer|min:0',
-            'active_minutes' => 'required|integer|min:0',
+            'start_time'    => 'required|date',   // ← validate these instead
+             'end_time'      => 'required|date',   // ←
             'recorded_date'  => 'required|date',
         ]);
 
@@ -57,7 +58,8 @@ class ActivityController extends Controller
             'steps'          => 'sometimes|integer|min:0',
             'distance'       => 'sometimes|numeric|min:0',
             'calories'       => 'sometimes|integer|min:0',
-            'active_minutes' => 'sometimes|integer|min:0',
+             'start_time'    => 'required|date',   // ← validate these instead
+             'end_time'      => 'required|date',   // ←
             'recorded_date'  => 'sometimes|date',
         ]);
 
