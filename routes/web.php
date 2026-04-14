@@ -13,3 +13,6 @@ Route::get('/exercise',  fn() => Inertia::render('Exercise'))->name('exercise');
 Route::get('/heart-rate',fn() => Inertia::render('HeartRate'))->name('heart-rate');
 Route::get('/profile',   fn() => Inertia::render('Profile'))->name('profile');
 Route::get('/test-ai', [GeminiController::class, 'testAi']);
+Route::get('/admin/users', function () {
+    return Inertia::render('AdminUsers');
+});

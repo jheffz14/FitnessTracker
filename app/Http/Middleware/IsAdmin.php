@@ -13,12 +13,20 @@ class IsAdmin
      *
      * @param  Closure(Request): (Response)  $next
      */
-   public function handle(Request $request, Closure $next): Response
+ public function handle(Request $request, Closure $next): Response
 {
-    if (auth()->check() && auth()->user()->role === 'admin') {
+    $user = $request->user();
+
+    if ($user && $user->role === 'admin') {
         return $next($request);
     }
 
-    return response()->json(['message' => 'Forbidden. Admins only.'], 403);
+    // If it's an API request, return JSON
+    if ($request->expectsJson()) {
+        return response()->json(['message' => 'Forbidden. Admins only.'], 403);
+    }
+
+    // If it's a web request, redirect to dashboard
+    return redirect('/dashboard');
 }
 }
