@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { useAuth } from '../context/AuthContext';
+import { Link } from '@inertiajs/react';
 import api from '../lib/axios';
 
 export default function AdminUsers() {
@@ -140,6 +141,14 @@ export default function AdminUsers() {
                     </button>
                 </div>
             )}
+            <div className="flex items-center gap-4" style={{ marginTop: '3rem' }}>
+                    <button
+                        onClick={() => router.visit('/dashboard')}
+                        className="text-gray-600 hover:text-gray-900 flex items-center gap-1 transition-colors"
+                    >
+                        ← <span className="underline">Back to Dashboard</span>
+                    </button>
+                </div>
         </div>
     );
 }
