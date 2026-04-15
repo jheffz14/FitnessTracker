@@ -20,14 +20,25 @@ class ExerciseTypeController extends Controller
     }
 
     // Admin only - view all including inactive
-    public function adminIndex()
-    {
-        return response()->json(
-            ExerciseType::orderBy('category')
-                        ->orderBy('name')
-                        ->get()
-        );
+   public function adminIndex(Request $request)
+{
+    $query = ExerciseType::query();
+
+    // Search
+    if ($request->filled('search')) {
+        $query->where(function($q) use ($request) {
+            $q->where('name', 'ilike', '%' . $request->search . '%')
+              ->orWhere('category', 'ilike', '%' . $request->search . '%')
+              ->orWhere('unit', 'ilike', '%' . $request->search . '%');
+        });
     }
+
+    $types = $query->orderBy('category')
+                   ->orderBy('name')
+                   ->paginate(10);
+
+    return response()->json($types);
+}
 
     // Admin only - create new type
     public function store(Request $request)

@@ -16,3 +16,6 @@ Route::get('/test-ai', [GeminiController::class, 'testAi']);
 Route::get('/admin/users', function () {
     return Inertia::render('AdminUsers');
 });
+Route::get('/admin/exercise-types', function () {
+    return Inertia::render('AdminExerciseTypes');
+});
