@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -34,26 +36,48 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-    {
-        $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required',
-        ]);
+{
+    $request->validate([
+        'email'    => 'required|email',
+        'password' => 'required',
+    ]);
 
-        if (!Auth::attempt($request->only('email', 'password'))) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-            ]);
-        }
+    // Unique key per email + IP
+    $key = Str::lower($request->email) . '|' . $request->ip();
 
-        $user  = Auth::user();
-        $token = $user->createToken('auth_token')->plainTextToken;
+    // Check if locked out
+    if (RateLimiter::tooManyAttempts($key, 5)) {
+        $seconds = RateLimiter::availableIn($key);
+        return response()->json([
+            'message' => "Too many login attempts. Try again in {$seconds} seconds."
+        ], 429);
+    }
+
+    // Attempt login
+    if (!Auth::attempt($request->only('email', 'password'))) {
+        RateLimiter::hit($key, 60); // lock for 15 minutes
+
+        $attempts  = RateLimiter::attempts($key);
+        $remaining = 5 - $attempts;
 
         return response()->json([
-            'user'  => $user,
-            'token' => $token,
-        ]);
+            'message' => $remaining > 0
+                ? "Invalid credentials. {$remaining} attempts remaining."
+                : "Too many login attempts. Try again in 15 minutes."
+        ], 401);
     }
+
+    // Success — clear attempts
+    RateLimiter::clear($key);
+
+    $user  = Auth::user();
+    $token = $user->createToken('auth_token')->plainTextToken;
+
+    return response()->json([
+        'user'  => $user,
+        'token' => $token,
+    ]);
+}
 
    public function logout(Request $request)
 {
