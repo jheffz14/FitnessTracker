@@ -9,15 +9,15 @@ use Illuminate\Http\Request;
 class ExerciseTypeController extends Controller
 {
     // Public - all users can view active types
-    public function index()
-    {
-        return response()->json(
-            ExerciseType::where('is_active', true)
-                        ->orderBy('category')
-                        ->orderBy('name')
-                        ->get(['id', 'name', 'category', 'unit'])
-        );
-    }
+   public function index()
+{
+    return response()->json(
+        ExerciseType::where('is_active', true)
+                    ->orderBy('category')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'category', 'unit', 'met_value'])  // added met_value
+    );
+}
 
     // Admin only - view all including inactive
    public function adminIndex(Request $request)
@@ -84,4 +84,6 @@ class ExerciseTypeController extends Controller
 
         return response()->json(['message' => 'Exercise type deleted.']);
     }
+
+
 }
