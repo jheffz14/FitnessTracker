@@ -7,6 +7,20 @@ use App\Http\Controllers\Api\HeartRateController;
 use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\WeightLogController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Api\ExerciseTypeController;
+
+// Public - users can fetch active exercise types
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/exercise-types', [ExerciseTypeController::class, 'index']);
+});
+
+// Admin only
+Route::middleware(['auth:sanctum', 'isAdmin'])->group(function () {
+    Route::get('/admin/exercise-types',         [ExerciseTypeController::class, 'adminIndex']);
+    Route::post('/admin/exercise-types',        [ExerciseTypeController::class, 'store']);
+    Route::put('/admin/exercise-types/{id}',    [ExerciseTypeController::class, 'update']);
+    Route::delete('/admin/exercise-types/{id}', [ExerciseTypeController::class, 'destroy']);
+});
 use Illuminate\Support\Facades\Route;
 
 // Public routes
@@ -53,6 +67,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/admin/users', [AdminController::class, 'index']);
     Route::put('/admin/users/{id}/role', [AdminController::class, 'updateRole']);
     Route::delete('/admin/users/{id}', [AdminController::class, 'destroy']);
+    });
+
+   // Public - users can fetch active exercise types
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/exercise-types', [ExerciseTypeController::class, 'index']);
 });
+
+// Admin only
+Route::middleware(['auth:sanctum', 'isAdmin'])->group(function () {
+    Route::get('/admin/exercise-types',         [ExerciseTypeController::class, 'adminIndex']);
+    Route::post('/admin/exercise-types',        [ExerciseTypeController::class, 'store']);
+    Route::put('/admin/exercise-types/{id}',    [ExerciseTypeController::class, 'update']);
+    Route::delete('/admin/exercise-types/{id}', [ExerciseTypeController::class, 'destroy']);
+});
+
+
 
 });
