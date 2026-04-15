@@ -260,35 +260,39 @@ private string $tz = 'Asia/Manila';
     }
 
     private function getWeightProgress($user)
-    {
-        $logs = $user->weightLogs()
-            ->orderBy('recorded_date', 'asc')
-            ->get(['weight', 'recorded_date']);
+{
+    $logs = $user->weightLogs()
+        ->orderBy('recorded_date', 'asc')
+        ->get(['weight', 'recorded_date']);
 
-        if ($logs->count() < 2) {
-            return [
-                'logs'    => $logs,
-                'change'  => null,
-                'message' => 'Log your weight regularly to track progress',
-            ];
-        }
-
-        $first  = $logs->first();
-        $latest = $logs->last();
-        $change = round($latest->weight - $first->weight, 2);
-
+    // If there are NO logs at all, return the empty state
+    if ($logs->isEmpty()) {
         return [
-            'logs'          => $logs,
-            'starting'      => $first->weight,
-            'current'       => $latest->weight,
-            'change'        => $change,
-            'change_label'  => $change > 0 ? "+{$change} kg gained" : abs($change) . " kg lost",
-            'direction'     => $change > 0 ? 'up' : 'down',
-            'message'       => $change > 0
-                ? "You've gained {$change}kg since you started tracking"
-                : "You've lost " . abs($change) . "kg since you started tracking 💪",
+            'logs'    => [],
+            'change'  => null,
+            'current' => null,
+            'message' => 'Log your weight to start tracking',
         ];
     }
+
+    $first  = $logs->first();
+    $latest = $logs->last();
+
+    // Calculate change only if we have 2+ logs, otherwise change is 0
+    $change = $logs->count() >= 2 ? round($latest->weight - $first->weight, 2) : 0;
+
+    return [
+        'logs'          => $logs,
+        'starting'      => $first->weight,
+        'current'       => $latest->weight, // This ensures Dashboard always gets a value
+        'change'        => $change,         // Changed from null to 0 for single logs
+        'change_label'  => $change > 0 ? "+{$change} kg" : abs($change) . " kg",
+        'direction'     => $change >= 0 ? 'up' : 'down',
+        'message'       => $logs->count() < 2
+                           ? "First log recorded! Log again later to see progress."
+                           : "You've changed " . abs($change) . "kg since starting",
+    ];
+}
 
     private function getHeartRateTrend($user)
     {

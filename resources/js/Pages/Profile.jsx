@@ -48,18 +48,21 @@ function ProfileContent() {
         } finally { setLoading(false); }
     };
 
-    const handleWeightLog = async (e) => {
-        e.preventDefault();
-        try {
-            await api.post('/api/weight-logs', weightForm);
-            setWMessage('Weight logged!');
-            setWeightForm({ weight: '', recorded_date: new Date().toLocaleDateString('en-CA'), notes: '' });
-            fetchWeightLogs();
-        } catch (err) {
-            setWMessage('Failed to log weight.');
-        }
-    };
+   const handleWeightLog = async (e) => {
+    e.preventDefault();
+    try {
+        await api.post('/api/weight-logs', weightForm);
+        setWMessage('Weight logged!');
+        setWeightForm({ weight: '', recorded_date: new Date().toLocaleDateString('en-CA'), notes: '' });
 
+        // REFRESH DATA HERE
+        fetchWeightLogs();
+        const res = await api.get('/api/stats/summary'); // Refresh BMI/Summary
+        setBmi(res.data.bmi);
+    } catch (err) {
+        setWMessage('Failed to log weight.');
+    }
+};
     const handleDeleteWeight = async (id) => {
         if (!confirm('Delete?')) return;
         await api.delete(`/api/weight-logs/${id}`);
