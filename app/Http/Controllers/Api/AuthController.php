@@ -14,29 +14,35 @@ use Illuminate\Support\Str;
 class AuthController extends Controller
 {
     public function register(Request $request)
-    {
-        $validated = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|string|email|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-        ]);
+{
+    $validated = $request->validate([
+        'name'     => 'required|string|max:255',
+        'email'    => 'required|string|email|unique:users',
+        'password' => 'required|string|min:8|confirmed',
+        'gender'   => 'required|in:male,female,other', // Matches the frontend
+    ]);
 
-        $user = User::create([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
-            'password' => Hash::make($validated['password']),
-        ]);
+    $user = User::create([
+        'name'     => $validated['name'],
+        'email'    => $validated['email'],
+        'password' => Hash::make($validated['password']),
+        'role'     => 'user',
+    ]);
 
-        // Load the profile (it will be null initially, but good for consistency)
-        $user->load('profile');
+    // Create the profile and save the gender there
+    $user->profile()->create([
+        'gender' => $validated['gender'],
+        'is_dark_mode' => false,
+        'daily_steps_goal' => 8000,
+    ]);
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+    $token = $user->createToken('auth_token')->plainTextToken;
 
-        return response()->json([
-            'user'  => $user,
-            'token' => $token,
-        ], 201);
-    }
+    return response()->json([
+        'user'  => $user->load('profile'),
+        'token' => $token,
+    ], 201);
+}
 
     public function login(Request $request)
     {
@@ -45,10 +51,8 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        // Unique key per email + IP
         $key = Str::lower($request->email) . '|' . $request->ip();
 
-        // Check if locked out
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $seconds = RateLimiter::availableIn($key);
             return response()->json([
@@ -56,10 +60,8 @@ class AuthController extends Controller
             ], 429);
         }
 
-        // Attempt login
         if (!Auth::attempt($request->only('email', 'password'))) {
             RateLimiter::hit($key, 60);
-
             $attempts  = RateLimiter::attempts($key);
             $remaining = 5 - $attempts;
 
@@ -70,20 +72,13 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // --- APPLY THE CHANGES HERE ---
-
-        // 1. Success — clear attempts
         RateLimiter::clear($key);
 
-        // 2. Get the authenticated user and load their profile relationship
         /** @var \App\Models\User $user */
         $user = Auth::user();
         $user->load('profile');
-
-        // 3. Create the token
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        // 4. Return the user (now including the profile with is_dark_mode)
         return response()->json([
             'user'  => $user,
             'token' => $token,
@@ -96,14 +91,11 @@ class AuthController extends Controller
             $request->user()->tokens()->delete();
         }
 
-        return response()->json([
-            'message' => 'Logged out successfully',
-        ]);
+        return response()->json(['message' => 'Logged out successfully']);
     }
 
     public function me(Request $request)
     {
-        // Load the profile alongside the user data on page refresh!
         return response()->json($request->user()->load('profile'));
     }
 }

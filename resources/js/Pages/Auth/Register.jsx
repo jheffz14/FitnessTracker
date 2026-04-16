@@ -5,7 +5,9 @@ import { useAuth } from '../../context/AuthContext';
 export default function Register() {
     const { register } = useAuth();
 
-    const [form, setForm]     = useState({ name: '', email: '', password: '', password_confirmation: '' });
+    const [form, setForm] = useState({
+    name: '', email: '', password: '', password_confirmation: '', gender: 'male'
+});
     const [error, setError]   = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -13,19 +15,28 @@ export default function Register() {
         setForm({ ...form, [e.target.name]: e.target.value });
     };
 
-    const handleSubmit = async (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
     if (form.password !== form.password_confirmation) {
         setError('Passwords do not match.');
         return;
     }
+
     setLoading(true);
     try {
-        await register(form.name, form.email, form.password, form.password_confirmation);
+        // ADD form.gender HERE as the 5th argument
+        await register(
+            form.name,
+            form.email,
+            form.password,
+            form.password_confirmation,
+            form.gender
+        );
         router.visit('/dashboard');
     } catch (err) {
-        setError(err.response?.data?.message || 'Registration failed. Please try again.');
+        setError(err.response?.data?.message || 'Registration failed.');
     } finally {
         setLoading(false);
     }
@@ -56,6 +67,19 @@ export default function Register() {
                         <label style={styles.label}>Confirm Password</label>
                         <input style={styles.input} type="password" name="password_confirmation" value={form.password_confirmation} onChange={handleChange} placeholder="Repeat password" required />
                     </div>
+
+                          <div style={styles.field}>
+                              <label style={styles.label}>Gender</label>
+                              <select
+                                  name="gender"
+                                  value={form.gender}
+                                  onChange={handleChange}
+                                  style={styles.input}
+                              >
+                                  <option value="male">Male</option>
+                                  <option value="female">Female</option>
+                              </select>
+                          </div>
 
                     <button style={styles.button} type="submit" disabled={loading}>
                         {loading ? 'Creating account...' : 'Create account'}

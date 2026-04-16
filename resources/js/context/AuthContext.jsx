@@ -60,13 +60,19 @@ export function AuthProvider({ children }) {
         }
     }, []);
 
-    const register = async (name, email, password, password_confirmation) => {
-        const res = await api.post('/api/register', {
-            name, email, password, password_confirmation
-        });
-        localStorage.setItem('token', res.data.token);
-        setUserWithTheme(res.data.user);
-    };
+   const register = async (name, email, password, password_confirmation, gender) => {
+    // 1. Clear any old data first
+    localStorage.removeItem('token');
+    setUser(null);
+
+    const res = await api.post('/api/register', {
+        name, email, password, password_confirmation, gender // Send gender to API
+    });
+
+    // 2. Set new data
+    localStorage.setItem('token', res.data.token);
+    setUserWithTheme(res.data.user);
+};
 
     const login = async (email, password) => {
         const res = await api.post('/api/login', { email, password });
