@@ -5,7 +5,6 @@ import api from '../lib/axios';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 function ProfileContent() {
-    // ✅ ALL useState calls must be inside the component function
     const [form, setForm] = useState({
         age: '', weight: '', height: '', gender: 'male',
         fitness_goal: 'stay_active', daily_steps_goal: 8000,
@@ -16,7 +15,7 @@ function ProfileContent() {
     const [weightForm, setWeightForm]           = useState({
         weight: '', recorded_date: new Date().toLocaleDateString('en-CA'), notes: ''
     });
-    const [showAllWeights, setShowAllWeights]   = useState(false); // ✅ moved inside
+    const [showAllWeights, setShowAllWeights]   = useState(false);
     const [bmi, setBmi]                         = useState(null);
     const [message, setMessage]                 = useState('');
     const [wMessage, setWMessage]               = useState('');
@@ -24,7 +23,12 @@ function ProfileContent() {
     const [loading, setLoading]                 = useState(false);
 
     useEffect(() => {
-        api.get('/api/profile').then(res => setForm(res.data)).catch(() => {});
+        api.get('/api/profile').then(res => {
+            const { age, weight, height, gender, fitness_goal, daily_steps_goal,
+                    daily_calories_goal, daily_active_minutes_goal, target_weight } = res.data;
+            setForm({ age, weight, height, gender, fitness_goal, daily_steps_goal,
+                      daily_calories_goal, daily_active_minutes_goal, target_weight });
+        }).catch(() => {});
         fetchWeightLogs();
         api.get('/api/stats/summary').then(res => setBmi(res.data.bmi)).catch(() => {});
     }, []);
@@ -48,21 +52,20 @@ function ProfileContent() {
         } finally { setLoading(false); }
     };
 
-   const handleWeightLog = async (e) => {
-    e.preventDefault();
-    try {
-        await api.post('/api/weight-logs', weightForm);
-        setWMessage('Weight logged!');
-        setWeightForm({ weight: '', recorded_date: new Date().toLocaleDateString('en-CA'), notes: '' });
+    const handleWeightLog = async (e) => {
+        e.preventDefault();
+        try {
+            await api.post('/api/weight-logs', weightForm);
+            setWMessage('Weight logged!');
+            setWeightForm({ weight: '', recorded_date: new Date().toLocaleDateString('en-CA'), notes: '' });
+            fetchWeightLogs();
+            const res = await api.get('/api/stats/summary');
+            setBmi(res.data.bmi);
+        } catch (err) {
+            setWMessage('Failed to log weight.');
+        }
+    };
 
-        // REFRESH DATA HERE
-        fetchWeightLogs();
-        const res = await api.get('/api/stats/summary'); // Refresh BMI/Summary
-        setBmi(res.data.bmi);
-    } catch (err) {
-        setWMessage('Failed to log weight.');
-    }
-};
     const handleDeleteWeight = async (id) => {
         if (!confirm('Delete?')) return;
         await api.delete(`/api/weight-logs/${id}`);
@@ -78,25 +81,39 @@ function ProfileContent() {
 
     const bmiColor = { green: '#16a34a', blue: '#2563eb', orange: '#d97706', red: '#dc2626' }[bmi?.color] || '#6b7280';
 
+    const s = {
+        label:     { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-main)', marginBottom: '5px' },
+        input:     { width: '100%', padding: '10px 12px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' },
+        btn:       { padding: '10px 24px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
+        th:        { textAlign: 'left', padding: '10px 12px', borderBottom: '2px solid var(--border-color)', color: 'var(--text-muted)', fontWeight: '500', fontSize: '12px' },
+        td:        { padding: '12px', borderBottom: '1px solid var(--border-color)', color: 'var(--text-main)' },
+        deleteBtn: { padding: '4px 10px', background: 'transparent', border: '1px solid #fca5a5', color: '#dc2626', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' },
+        success:   { background: 'rgba(22, 163, 74, 0.1)', color: '#16a34a', border: '1px solid rgba(22, 163, 74, 0.2)', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px' },
+        error:     { background: 'rgba(220, 38, 38, 0.1)', color: '#dc2626', border: '1px solid rgba(220, 38, 38, 0.2)', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px' },
+        card:      { background: 'var(--bg-card)', borderRadius: '12px', padding: '1.5rem', border: '1px solid var(--border-color)', marginBottom: '1.5rem' },
+        mutedText: { color: 'var(--text-muted)' },
+        mainText:  { color: 'var(--text-main)' },
+    };
+
     return (
-        <div style={{ minHeight: '100vh', background: '#f3f4f6' }}>
+        <div style={{ minHeight: '100vh', background: 'var(--bg-main)' }}>
             <Navbar />
             <div style={{ padding: '2rem', maxWidth: '860px', margin: '0 auto' }}>
-                <h2 style={{ fontSize: '22px', fontWeight: '600', margin: '0 0 1.5rem' }}>👤 Profile & Goals</h2>
+                <h2 style={{ fontSize: '22px', fontWeight: '600', margin: '0 0 1.5rem', color: 'var(--text-main)' }}>👤 Profile & Goals</h2>
 
                 {/* BMI Card */}
                 {bmi?.bmi && (
-                    <div style={{ background: '#fff', borderRadius: '12px', padding: '1.25rem', border: '1px solid #e5e7eb', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '20px' }}>
+                    <div style={{ ...s.card, display: 'flex', alignItems: 'center', gap: '20px' }}>
                         <div style={{ textAlign: 'center', minWidth: '80px' }}>
                             <div style={{ fontSize: '36px', fontWeight: '700', color: bmiColor }}>{bmi.bmi}</div>
-                            <div style={{ fontSize: '11px', color: '#9ca3af' }}>BMI</div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>BMI</div>
                         </div>
                         <div>
                             <div style={{ fontSize: '15px', fontWeight: '600', color: bmiColor }}>{bmi.category}</div>
-                            <div style={{ fontSize: '13px', color: '#6b7280', marginTop: '4px' }}>
+                            <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
                                 BMI under 18.5 = Underweight · 18.5–24.9 = Normal · 25–29.9 = Overweight · 30+ = Obese
                             </div>
-                            <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '4px' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
                                 Based on height & weight saved in your profile
                             </div>
                         </div>
@@ -104,8 +121,8 @@ function ProfileContent() {
                 )}
 
                 {/* Profile form */}
-                <div style={{ background: '#fff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e5e7eb', marginBottom: '1.5rem' }}>
-                    <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '0 0 1rem' }}>Personal Information</h3>
+                <div style={s.card}>
+                    <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '0 0 1rem', color: 'var(--text-main)' }}>Personal Information</h3>
                     {message && <div style={s.success}>{message}</div>}
                     {error   && <div style={s.error}>{error}</div>}
                     <form onSubmit={handleSubmit}>
@@ -144,8 +161,8 @@ function ProfileContent() {
                             </div>
                         </div>
 
-                        <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '1rem 0' }}>🎯 Daily Goals</h3>
-                        <p style={{ fontSize: '12px', color: '#9ca3af', margin: '-8px 0 12px' }}>
+                        <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '1rem 0', color: 'var(--text-main)' }}>🎯 Daily Goals</h3>
+                        <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '-8px 0 12px' }}>
                             These targets are used on your dashboard to track daily progress.
                         </p>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', marginBottom: '14px' }}>
@@ -171,9 +188,9 @@ function ProfileContent() {
                 </div>
 
                 {/* Weight Log */}
-                <div style={{ background: '#fff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e5e7eb', marginBottom: '1.5rem' }}>
-                    <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '0 0 4px' }}>⚖️ Weight Log</h3>
-                    <p style={{ fontSize: '12px', color: '#9ca3af', margin: '0 0 1rem' }}>
+                <div style={s.card}>
+                    <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '0 0 4px', color: 'var(--text-main)' }}>⚖️ Weight Log</h3>
+                    <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
                         Log your weight regularly to track progress over time. The chart will appear after 2+ entries.
                     </p>
                     {wMessage && <div style={s.success}>{wMessage}</div>}
@@ -214,22 +231,22 @@ function ProfileContent() {
                         <div style={{ marginBottom: '1rem' }}>
                             <ResponsiveContainer width="100%" height={180}>
                                 <LineChart data={weightLogs}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
                                     <XAxis
                                         dataKey="recorded_date"
                                         tickFormatter={(d) => new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}
-                                        tick={{ fontSize: 11, fill: '#9ca3af' }}
+                                        tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
                                         axisLine={false} tickLine={false}
                                     />
                                     <YAxis
                                         domain={['auto', 'auto']}
-                                        tick={{ fontSize: 11, fill: '#9ca3af' }}
+                                        tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
                                         axisLine={false} tickLine={false}
                                     />
                                     <Tooltip
                                         labelFormatter={(d) => formatDate(d)}
                                         formatter={(v) => [`${v} kg`, 'Weight']}
-                                        contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb', fontSize: '12px' }}
+                                        contentStyle={{ borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '12px', background: 'var(--bg-card)', color: 'var(--text-main)' }}
                                     />
                                     <Line dataKey="weight" stroke="#2563eb" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                                 </LineChart>
@@ -253,7 +270,7 @@ function ProfileContent() {
                                         .slice(0, showAllWeights ? undefined : 10)
                                         .map(log => (
                                             <tr key={log.id}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f9fafb'}
+                                                onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                                                 <td style={s.td}>{formatDate(log.recorded_date)}</td>
                                                 <td style={s.td}><strong>{log.weight} kg</strong></td>
@@ -268,15 +285,14 @@ function ProfileContent() {
                                 </tbody>
                             </table>
 
-                            {/* Show more/less button */}
                             {weightLogs.length > 10 && (
-                                <div style={{ textAlign: 'center', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #f3f4f6' }}>
+                                <div style={{ textAlign: 'center', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
                                     <button
                                         onClick={() => setShowAllWeights(!showAllWeights)}
                                         style={{
                                             padding: '7px 18px', background: 'transparent',
-                                            border: '1px solid #d1d5db', borderRadius: '8px',
-                                            fontSize: '13px', cursor: 'pointer', color: '#374151'
+                                            border: '1px solid var(--border-color)', borderRadius: '8px',
+                                            fontSize: '13px', cursor: 'pointer', color: 'var(--text-main)'
                                         }}
                                     >
                                         {showAllWeights ? 'Show less ↑' : `Show all ${weightLogs.length} entries ↓`}
@@ -287,7 +303,7 @@ function ProfileContent() {
                     )}
 
                     {weightLogs.length === 0 && (
-                        <p style={{ color: '#9ca3af', fontSize: '13px', textAlign: 'center', padding: '1rem 0' }}>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', padding: '1rem 0' }}>
                             No weight entries yet. Log your first one above!
                         </p>
                     )}
@@ -301,14 +317,3 @@ function ProfileContent() {
 export default function Profile() {
     return <ProtectedRoute><ProfileContent /></ProtectedRoute>;
 }
-
-const s = {
-    label:     { display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '5px' },
-    input:     { width: '100%', padding: '10px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' },
-    btn:       { padding: '10px 24px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
-    th:        { textAlign: 'left', padding: '10px 12px', borderBottom: '2px solid #e5e7eb', color: '#6b7280', fontWeight: '500', fontSize: '12px' },
-    td:        { padding: '12px', borderBottom: '1px solid #f3f4f6', color: '#111827' },
-    deleteBtn: { padding: '4px 10px', background: 'transparent', border: '1px solid #fca5a5', color: '#dc2626', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' },
-    success:   { background: '#f0fdf4', color: '#16a34a', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px' },
-    error:     { background: '#fef2f2', color: '#dc2626', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px' },
-};

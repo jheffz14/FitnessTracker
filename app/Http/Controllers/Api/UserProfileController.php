@@ -30,7 +30,15 @@ class UserProfileController extends Controller
             'daily_calories_goal'        => 'nullable|integer|min:50|max:10000',
             'daily_active_minutes_goal'  => 'nullable|integer|min:1|max:1440',
             'target_weight'              => 'nullable|numeric|min:1|max:500',
+            'is_dark_mode' => 'nullable|boolean', // Add this line here
         ]);
+
+    // PUT IT HERE:
+        // This forces the value to be a real boolean (true/false)
+        // regardless of how JavaScript sent it.
+        if ($request->has('is_dark_mode')) {
+            $validated['is_dark_mode'] = filter_var($request->is_dark_mode, FILTER_VALIDATE_BOOLEAN);
+        }
 
         $user = $request->user();
 

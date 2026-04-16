@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { useAuth } from '../context/AuthContext';
-import { Link } from '@inertiajs/react';
+import Navbar from '../components/Navbar';
 import api from '../lib/axios';
 
 export default function AdminUsers() {
@@ -53,102 +53,108 @@ export default function AdminUsers() {
     if (loading || !user || user.role !== 'admin') return null;
 
     return (
-        <div className="p-6">
-            <h1 className="text-2xl font-bold mb-4">Admin — Manage Users</h1>
+        <div style={{ minHeight: '100vh', background: 'var(--bg-main)', color: 'var(--text-main)' }}>
+            <Navbar />
+            <div className="p-6 max-w-6xl mx-auto">
+                <h1 className="text-2xl font-bold mb-4">Admin — Manage Users</h1>
 
-            {message && (
-                <div className="mb-4 p-3 bg-green-100 text-green-800 rounded">
-                    {message}
-                </div>
-            )}
+                {message && (
+                    <div className="mb-4 p-3 rounded" style={{ background: 'rgba(22, 163, 74, 0.1)', color: '#16a34a', border: '1px solid rgba(22, 163, 74, 0.2)' }}>
+                        {message}
+                    </div>
+                )}
 
-            {/* Search */}
-            <input
-                type="text"
-                placeholder="Search by name or email..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="mb-4 w-full p-2 border rounded"
-            />
+                {/* Search */}
+                <input
+                    type="text"
+                    placeholder="Search by name or email..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="mb-4 w-full p-2 border rounded"
+                    style={{ background: 'var(--bg-card)', color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                />
 
-            {/* Table */}
-            <table className="w-full border text-left">
-                <thead className="bg-gray-100">
-                    <tr>
-                        <th className="p-3">ID</th>
-                        <th className="p-3">Name</th>
-                        <th className="p-3">Email</th>
-                        <th className="p-3">Role</th>
-                        <th className="p-3">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {users.map(u => (
-                        <tr key={u.id} className="border-t">
-                            <td className="p-3">{u.id}</td>
-                            <td className="p-3">{u.name}</td>
-                            <td className="p-3">{u.email}</td>
-                            <td className="p-3">
-                                <span className={`px-2 py-1 rounded text-sm font-medium ${
-                                    u.role === 'admin'
-                                        ? 'bg-purple-100 text-purple-800'
-                                        : 'bg-gray-100 text-gray-800'
-                                }`}>
-                                    {u.role}
-                                </span>
-                            </td>
-                            <td className="p-3 space-x-2">
-                                <button
-                                    onClick={() => updateRole(u.id, u.role)}
-                                    className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600"
-                                >
-                                    Toggle Role
-                                </button>
-                                <button
-                                    onClick={() => deleteUser(u.id)}
-                                    className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600"
-                                >
-                                    Delete
-                                </button>
-                            </td>
+                {/* Table */}
+                <table className="w-full border text-left" style={{ borderColor: 'var(--border-color)' }}>
+                    <thead style={{ background: 'var(--bg-hover)' }}>
+                        <tr>
+                            <th className="p-3 border-b" style={{ borderColor: 'var(--border-color)' }}>ID</th>
+                            <th className="p-3 border-b" style={{ borderColor: 'var(--border-color)' }}>Name</th>
+                            <th className="p-3 border-b" style={{ borderColor: 'var(--border-color)' }}>Email</th>
+                            <th className="p-3 border-b" style={{ borderColor: 'var(--border-color)' }}>Role</th>
+                            <th className="p-3 border-b" style={{ borderColor: 'var(--border-color)' }}>Actions</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody style={{ background: 'var(--bg-card)' }}>
+                        {users.map(u => (
+                            <tr key={u.id} className="border-t" style={{ borderColor: 'var(--border-color)' }}>
+                                <td className="p-3">{u.id}</td>
+                                <td className="p-3">{u.name}</td>
+                                <td className="p-3">{u.email}</td>
+                                <td className="p-3">
+                                    <span className="px-2 py-1 rounded text-sm font-medium" style={{
+                                        background: u.role === 'admin' ? 'rgba(168, 85, 247, 0.1)' : 'var(--bg-hover)',
+                                        color: u.role === 'admin' ? '#a855f7' : 'var(--text-muted)'
+                                    }}>
+                                        {u.role}
+                                    </span>
+                                </td>
+                                <td className="p-3 space-x-2">
+                                    <button
+                                        onClick={() => updateRole(u.id, u.role)}
+                                        className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600"
+                                    >
+                                        Toggle Role
+                                    </button>
+                                    <button
+                                        onClick={() => deleteUser(u.id)}
+                                        className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600"
+                                    >
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
 
-            {/* Pagination */}
-            {pagination && (
-                <div className="mt-4 flex items-center gap-2">
-                    <button
-                        disabled={currentPage === 1}
-                        onClick={() => setCurrentPage(p => p - 1)}
-                        className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
-                    >
-                        ← Prev
-                    </button>
+                {/* Pagination */}
+                {pagination && (
+                    <div className="mt-4 flex items-center gap-2">
+                        <button
+                            disabled={currentPage === 1}
+                            onClick={() => setCurrentPage(p => p - 1)}
+                            className="px-3 py-1 rounded disabled:opacity-50"
+                            style={{ background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)' }}
+                        >
+                            ← Prev
+                        </button>
 
-                    <span className="text-sm text-gray-600">
-                        Page {pagination.current_page} of {pagination.last_page}
-                        {' '}({pagination.total} users)
-                    </span>
+                        <span className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                            Page {pagination.current_page} of {pagination.last_page}
+                            {' '}({pagination.total} users)
+                        </span>
 
-                    <button
-                        disabled={currentPage === pagination.last_page}
-                        onClick={() => setCurrentPage(p => p + 1)}
-                        className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
-                    >
-                        Next →
-                    </button>
-                </div>
-            )}
-            <div className="flex items-center gap-4" style={{ marginTop: '3rem' }}>
+                        <button
+                            disabled={currentPage === pagination.last_page}
+                            onClick={() => setCurrentPage(p => p + 1)}
+                            className="px-3 py-1 rounded disabled:opacity-50"
+                            style={{ background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)' }}
+                        >
+                            Next →
+                        </button>
+                    </div>
+                )}
+                <div className="flex items-center gap-4" style={{ marginTop: '3rem' }}>
                     <button
                         onClick={() => router.visit('/dashboard')}
-                        className="text-gray-600 hover:text-gray-900 flex items-center gap-1 transition-colors"
+                        className="flex items-center gap-1 transition-colors hover:opacity-80"
+                        style={{ color: 'var(--text-muted)' }}
                     >
                         ← <span className="underline">Back to Dashboard</span>
                     </button>
                 </div>
+            </div>
         </div>
     );
 }

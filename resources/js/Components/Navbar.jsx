@@ -1,7 +1,9 @@
 import { useAuth } from '../context/AuthContext';
+import { Link } from '@inertiajs/react'; // 1. Using the Inertia Link
+import api from '../lib/axios';
 
 export default function Navbar() {
-    const { user, logout } = useAuth();
+    const { user, setUser, logout } = useAuth();
     const current = window.location.pathname;
 
     const handleLogout = () => {
@@ -9,69 +11,88 @@ export default function Navbar() {
         window.location.replace('/login');
     };
 
-    // 1. Define base links available to everyone
+   const toggleDarkMode = async () => {
+    // Get current status safely
+    const currentStatus = user?.profile?.is_dark_mode || document.documentElement.getAttribute('data-theme') === 'dark';
+    const newStatus = !currentStatus;
+
+    // 1. Update LocalStorage immediately (for instant UI response)
+    localStorage.setItem('theme', newStatus ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', newStatus ? 'dark' : 'light');
+
+    try {
+        // 2. Update local React state
+        setUser({
+            ...user,
+            profile: { ...(user?.profile || {}), is_dark_mode: newStatus }
+        });
+
+        // 3. Sync with Database
+        await api.post('/api/profile', {
+            ...(user?.profile || {}),
+            is_dark_mode: newStatus
+        });
+    } catch (err) {
+        console.error("Theme toggle failed", err);
+    }
+};
+
     const links = [
-        {
-            // Change label to "Back to Dashboard" if currently on an admin page
-            label: current.startsWith('/admin') ? '⬅️ Back to Dashboard' : '📊 Dashboard',
-            href: '/dashboard'
-        },
-        { label: '🏃 Exercise',   href: '/exercise' },
-        { label: '❤️ Heart Rate',  href: '/heart-rate' },
-        { label: '👤 Profile',    href: '/profile' },
+        { label: current.startsWith('/admin') ? '⬅️ Dashboard' : '📊 Dashboard', href: '/dashboard' },
+        { label: '🏃 Exercise', href: '/exercise' },
+        { label: '❤️ Heart Rate', href: '/heart-rate' },
+        { label: '👤 Profile', href: '/profile' },
     ];
 
-    // 2. Add Admin-only links if the user has the 'admin' role
     if (user?.role === 'admin') {
         links.push(
-            { label: '⚙️ Exercise Types', href: '/admin/exercise-types' },
+            { label: '⚙️ Types', href: '/admin/exercise-types' },
             { label: '👥 Users', href: '/admin/users' }
         );
     }
 
     return (
-        <nav style={styles.nav}>
-            <div style={styles.brand}>🏃 Fitness Tracker</div>
+        <nav style={{...styles.nav, background: 'var(--bg-card)', borderBottom: '1px solid var(--border-color)'}}>
+            <div style={{...styles.brand, color: 'var(--text-main)'}}>🏃 Fitness Tracker</div>
 
             <div style={styles.links}>
-                {links.map(link => (
-                    <a
+                {links.map((link) => (
+                    /* 2. Changed <a> to <Link> to enable SPA navigation */
+                    <Link
                         key={link.href}
                         href={link.href}
                         style={{
                             ...styles.link,
-                            ...(current === link.href ? styles.activeLink : {})
+                            ...(current === link.href ? styles.activeLink : { color: 'var(--text-muted)' })
                         }}
                     >
                         {link.label}
-                    </a>
+                    </Link>
                 ))}
             </div>
 
             <div style={styles.right}>
-                <div style={styles.userInfo}>
-                    <span style={styles.username}>{user?.name}</span>
-                    {user?.role === 'admin' && (
-                        <span style={styles.roleBadge}>Admin</span>
-                    )}
-                </div>
-                <button style={styles.logoutBtn} onClick={handleLogout}>
-                    Logout
+                <button onClick={toggleDarkMode} style={styles.themeBtn}>
+                    {user?.profile?.is_dark_mode ? '☀️' : '🌙'}
                 </button>
+                <div style={styles.userInfo}>
+                    <span style={{...styles.username, color: 'var(--text-main)'}}>{user?.name}</span>
+                </div>
+                <button style={styles.logoutBtn} onClick={handleLogout}>Logout</button>
             </div>
         </nav>
     );
 }
 
 const styles = {
-    nav:         { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem', height: '60px', background: '#fff', borderBottom: '1px solid #e5e7eb', position: 'sticky', top: 0, zIndex: 100 },
-    brand:       { fontWeight: '600', fontSize: '16px', whiteSpace: 'nowrap' },
-    links:       { display: 'flex', gap: '4px' },
-    link:        { padding: '6px 12px', borderRadius: '8px', fontSize: '13px', color: '#6b7280', textDecoration: 'none', transition: 'background .15s' },
-    activeLink:  { background: '#eff6ff', color: '#2563eb', fontWeight: '500' },
-    right:       { display: 'flex', alignItems: 'center', gap: '12px' },
-    userInfo:    { display: 'flex', flexDirection: 'column', alignItems: 'flex-end' },
-    username:    { fontSize: '13px', color: '#111827', fontWeight: '500' },
-    roleBadge:   { fontSize: '10px', color: '#2563eb', background: '#eff6ff', padding: '1px 6px', borderRadius: '4px', textTransform: 'uppercase' },
-    logoutBtn:   { padding: '6px 14px', background: 'transparent', border: '1px solid #d1d5db', borderRadius: '8px', cursor: 'pointer', fontSize: '13px' },
+    nav: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem', height: '60px', position: 'sticky', top: 0, zIndex: 100 },
+    brand: { fontWeight: '600', fontSize: '16px' },
+    links: { display: 'flex', gap: '4px' },
+    link: { padding: '6px 12px', borderRadius: '8px', fontSize: '13px', textDecoration: 'none', transition: 'all 0.2s ease' },
+    activeLink: { background: 'var(--bg-hover)', color: '#2563eb', fontWeight: '600' },
+    right: { display: 'flex', alignItems: 'center', gap: '15px' },
+    themeBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', padding: '5px' },
+    userInfo: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end' },
+    username: { fontSize: '13px', fontWeight: '500' },
+    logoutBtn: { padding: '6px 12px', background: 'rgba(220, 38, 38, 0.1)', color: '#dc2626', border: 'none', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }
 };
