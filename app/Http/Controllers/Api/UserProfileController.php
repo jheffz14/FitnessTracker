@@ -32,10 +32,28 @@ class UserProfileController extends Controller
             'target_weight'              => 'nullable|numeric|min:1|max:500',
         ]);
 
-        $profile = $request->user()->profile()->updateOrCreate(
-            ['user_id' => $request->user()->id],
+        $user = $request->user();
+
+        // 1. Update or create the profile
+        $profile = $user->profile()->updateOrCreate(
+            ['user_id' => $user->id],
             $validated
         );
+
+        // 2. Auto-Log Logic: If weight is provided, ensure a log entry exists
+        if (!empty($validated['weight'])) {
+            // Check if the user has ANY weight logs yet
+            $hasLogs = $user->weightLogs()->exists();
+
+            if (!$hasLogs) {
+                // This is their first time setting a weight, so log it as the starting point
+                $user->weightLogs()->create([
+                    'weight'        => $validated['weight'],
+                    'recorded_date' => now()->format('Y-m-d'),
+                    'notes'         => 'Initial weight from profile setup'
+                ]);
+            }
+        }
 
         return response()->json($profile, 201);
     }

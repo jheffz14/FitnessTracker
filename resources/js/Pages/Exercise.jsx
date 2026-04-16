@@ -33,6 +33,7 @@ function ExerciseContent() {
     const [showAll, setShowAll] = useState(false);
     const [exerciseTypes, setExerciseTypes] = useState([]);
     const [loadingTypes, setLoadingTypes] = useState(true);
+    const [latestWeightKg, setLatestWeightKg] = useState(null);
 
     // Search and Carousel States
     const [searchTerm, setSearchTerm] = useState('');
@@ -80,34 +81,69 @@ function ExerciseContent() {
 
     const fetchAll = async () => {
         try {
-            const [logRes, monRes, dayRes, profRes] = await Promise.all([
+            const [logRes, monRes, dayRes, profRes, weightRes] = await Promise.all([
                 api.get('/api/exercise-logs'),
                 api.get('/api/stats/monthly'),
                 api.get('/api/stats/daily'),
                 api.get('/api/profile').catch(() => ({ data: null })),
+                api.get('/api/weight-logs').catch(() => ({ data: [] })),
             ]);
             setLogs(logRes.data);
             setMonthly(monRes.data);
             setDaily(dayRes.data);
             setProfile(profRes.data);
-        } catch (err) { console.error("Data fetch error", err); }
+
+            const wLogs = weightRes.data;
+            if (wLogs && wLogs.length > 0) {
+                setLatestWeightKg(wLogs[0].weight);
+            } else {
+                setLatestWeightKg(null);
+            }
+        } catch (err) {
+            console.error("Data fetch error", err);
+        }
     };
 
     const getSelectedType = () => exerciseTypes.find(t => t.name === form.type);
-    const getSelectedTypeMet = () => getSelectedType()?.met_value ?? 4.0;
 
+    // FIXED: Defensive calculation function
     const calcPreview = (updated) => {
-        if (updated.start_time && updated.end_time) {
-            const start = new Date(`2000-01-01T${updated.start_time}`);
-            const end = new Date(`2000-01-01T${updated.end_time}`);
-            const mins = Math.round((end - start) / 60000);
-            if (mins > 0) {
-                const weight = profile?.weight ?? 70;
-                const met = getSelectedTypeMet();
-                const calories = Math.round(met * weight * (mins / 60));
-                setPreview({ duration: formatDuration(mins), calories, mins, met, weight });
-            } else { setPreview(null); }
-        } else { setPreview(null); }
+        if (updated.start_time && updated.end_time && updated.type) {
+            try {
+                const start = new Date(`2000-01-01T${updated.start_time}`);
+                const end = new Date(`2000-01-01T${updated.end_time}`);
+                let mins = Math.round((end - start) / 60000);
+
+                if (mins < 0) mins += 24 * 60; // Handle overnight shifts
+
+                if (mins > 0) {
+                    // 1. Safely determine weight (Priority: Log > Profile > 70)
+                    const weight = latestWeightKg || profile?.weight || 70;
+
+                    // 2. Safely find MET value from exerciseTypes state
+                    const selectedType = exerciseTypes.find(t => t.name === updated.type);
+                    const met = selectedType?.met_value || 4.0;
+
+                    // 3. Calculate
+                    const calories = Math.round(met * weight * (mins / 60));
+
+                    setPreview({
+                        duration: formatDuration(mins),
+                        calories,
+                        mins,
+                        met,
+                        weight
+                    });
+                } else {
+                    setPreview(null);
+                }
+            } catch (e) {
+                console.error("Preview calc error", e);
+                setPreview(null);
+            }
+        } else {
+            setPreview(null);
+        }
     };
 
     const handleChange = (e) => {
@@ -126,7 +162,6 @@ function ExerciseContent() {
         e.preventDefault();
         setError(''); setMessage(''); setLoading(true);
 
-        // Sanitize data: Convert empty strings to null to avoid 422 errors
         const payload = {
             ...form,
             distance: form.distance === '' ? null : form.distance,
@@ -284,7 +319,6 @@ function ExerciseContent() {
                             </div>
                         </div>
 
-                        {/* --- DISTANCE & STEPS RESTORED HERE --- */}
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '14px' }}>
                             <div>
                                 <label style={s.label}>Date</label>
@@ -300,36 +334,42 @@ function ExerciseContent() {
                             </div>
                         </div>
 
-                        {/* Distance - show for km-based exercises */}
-                           {getSelectedType()?.unit === 'km' && (
-                               <div style={{ marginBottom: '14px' }}>
-                                   <label style={s.label}>Distance (km)</label>
-                                   <input style={s.input} type="number" step="0.1" name="distance"
-                                       value={form.distance} onChange={handleChange} placeholder="e.g. 5.2" />
-                               </div>
-                           )}
+                        {getSelectedType()?.unit === 'km' && (
+                            <div style={{ marginBottom: '14px' }}>
+                                <label style={s.label}>Distance (km)</label>
+                                <input style={s.input} type="number" step="0.1" name="distance"
+                                    value={form.distance} onChange={handleChange} placeholder="e.g. 5.2" />
+                            </div>
+                        )}
 
-                           {/* Steps - show for walking/running specifically */}
-                           {['Walking', 'Running'].includes(form.type) && (
-                               <div style={{ marginBottom: '14px' }}>
-                                   <label style={s.label}>Steps</label>
-                                   <input style={s.input} type="number" name="steps"
-                                       value={form.steps} onChange={handleChange} placeholder="e.g. 10000" />
-                               </div>
-                           )}
-                        {/* ------------------------------------- */}
+                        {['Walking', 'Running'].includes(form.type) && (
+                            <div style={{ marginBottom: '14px' }}>
+                                <label style={s.label}>Steps</label>
+                                <input style={s.input} type="number" name="steps"
+                                    value={form.steps} onChange={handleChange} placeholder="e.g. 10000" />
+                            </div>
+                        )}
 
                         {preview && (
                             <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '14px 16px', marginBottom: '14px' }}>
-                                <div style={{ display: 'flex', gap: '24px' }}>
+                                <div style={{ display: 'flex', gap: '24px', marginBottom: '8px' }}>
                                     <div>
                                         <div style={{ fontSize: '11px', color: '#6b7280' }}>Duration</div>
                                         <div style={{ fontSize: '18px', fontWeight: '700', color: '#1d4ed8' }}>{preview.duration}</div>
                                     </div>
                                     <div>
-                                        <div style={{ fontSize: '11px', color: '#6b7280' }}>Burn</div>
+                                        <div style={{ fontSize: '11px', color: '#6b7280' }}>Calories burned</div>
                                         <div style={{ fontSize: '18px', fontWeight: '700', color: '#1d4ed8' }}>{preview.calories} kcal</div>
                                     </div>
+                                </div>
+                                <div style={{ fontSize: '11px', color: '#93c5fd', lineHeight: '1.5' }}>
+                                    Formula: MET {preview.met} × {preview.weight}kg × {(preview.mins/60).toFixed(2)}h = {preview.calories} kcal
+                                    {latestWeightKg
+                                        ? <span style={{ display: 'block', color: '#6b7280', marginTop: '2px' }}>Using your latest weight log: {latestWeightKg}kg</span>
+                                        : profile?.weight
+                                            ? <span style={{ display: 'block', color: '#6b7280', marginTop: '2px' }}>Using profile weight: {profile.weight}kg</span>
+                                            : <span style={{ display: 'block', color: '#f59e0b', marginTop: '2px' }}>⚠️ Using default 70kg — <a href="/profile" style={{ color: '#f59e0b' }}>add your weight in Profile</a></span>
+                                    }
                                 </div>
                             </div>
                         )}
@@ -382,6 +422,11 @@ function ExerciseContent() {
                                 ))}
                             </tbody>
                         </table>
+                        {logs.length > 10 && (
+                            <button onClick={() => setShowAll(!showAll)} style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', marginTop: '15px', fontSize: '13px' }}>
+                                {showAll ? 'Show Less' : `View All ${logs.length} Activities →`}
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -396,8 +441,8 @@ const s = {
     th: { textAlign: 'left', padding: '10px 12px', borderBottom: '2px solid #e5e7eb', color: '#6b7280', fontSize: '12px' },
     td: { padding: '12px', borderBottom: '1px solid #f3f4f6' },
     deleteBtn: { background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' },
-    success: { background: '#f0fdf4', color: '#16a34a', padding: '10px', borderRadius: '8px', marginBottom: '10px' },
-    error: { background: '#fef2f2', color: '#dc2626', padding: '10px', borderRadius: '8px', marginBottom: '10px' },
+    success: { background: '#f0fdf4', color: '#16a34a', padding: '10px', borderRadius: '8px', marginBottom: '10px', fontSize: '13px' },
+    error: { background: '#fef2f2', color: '#dc2626', padding: '10px', borderRadius: '8px', marginBottom: '10px', fontSize: '13px' },
 };
 
 export default function Exercise() {

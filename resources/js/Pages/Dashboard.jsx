@@ -79,6 +79,10 @@ function DashboardContent() {
     const { daily, weekly, streak, bmi, weight, heart, tips } = stats;
     const bmiColor = { green: '#16a34a', blue: '#2563eb', orange: '#d97706', red: '#dc2626' }[bmi?.color] || '#6b7280';
     const allGoalsMet = daily.steps_met && daily.calories_met && daily.active_met;
+// ✅ ADD THIS HERE
+    // Assuming your 'stats.weight' object contains a 'history' array from the backend
+    const chartData = weight.history ? [...weight.history].reverse() : [];
+
 
     return (
         <div style={{ minHeight: '100vh', background: '#f3f4f6' }}>
