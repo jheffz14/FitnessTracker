@@ -5,7 +5,7 @@ import api from '../lib/axios';
 
 function ProfileContent() {
     const [form, setForm] = useState({
-        age: '', weight: '', height: '', gender: 'male',
+        birthday: '', weight: '', height: '', gender: 'male',
         fitness_goal: 'stay_active', daily_steps_goal: 8000,
         daily_calories_goal: 500, daily_active_minutes_goal: 30,
         target_weight: '',
@@ -16,16 +16,41 @@ function ProfileContent() {
     const [error, setError]     = useState('');
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        api.get('/api/profile').then(res => {
-            const { age, weight, height, gender, fitness_goal, daily_steps_goal,
-                    daily_calories_goal, daily_active_minutes_goal, target_weight } = res.data;
-            setForm({ age, weight, height, gender, fitness_goal, daily_steps_goal,
-                      daily_calories_goal, daily_active_minutes_goal, target_weight });
-        }).catch(() => {});
+    // Helper to calculate age from birthday
+   const calculateAge = (birthDate) => {
+    if (!birthDate) return null;
 
-        api.get('/api/stats/summary').then(res => setBmi(res.data.bmi)).catch(() => {});
-    }, []);
+    // Split "1997-11-05" into [1997, 11, 05]
+    const parts = birthDate.split('T')[0].split('-');
+    const bYear = parseInt(parts[0], 10);
+    const bMonth = parseInt(parts[1], 10);
+    const bDay = parseInt(parts[2], 10);
+
+    const today = new Date();
+    const tYear = today.getFullYear();
+    const tMonth = today.getMonth() + 1; // JS months are 0-11
+    const tDay = today.getDate();
+
+    let age = tYear - bYear;
+    if (tMonth < bMonth || (tMonth === bMonth && tDay < bDay)) {
+        age--;
+    }
+    return age;
+};
+
+useEffect(() => {
+    api.get('/api/profile').then(res => {
+        const data = res.data;
+        // 2. STAGE THE DATA: Force the string to remain a string
+        setForm({
+            ...data,
+            // Strip any timestamp noise (like T00:00:00.000000Z) immediately
+            birthday: data.birthday ? data.birthday.split('T')[0] : ''
+        });
+    }).catch(() => {});
+
+    api.get('/api/stats/summary').then(res => setBmi(res.data.bmi)).catch(() => {});
+}, []);
 
     const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -46,7 +71,7 @@ function ProfileContent() {
     const s = {
         label:   { display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-main)', marginBottom: '5px' },
         input:   { width: '100%', padding: '10px 12px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box' },
-        btn:     { padding: '10px 24px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' },
+        btn:     { padding: '10px 24px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', opacity: loading ? 0.7 : 1 },
         success: { background: 'rgba(22, 163, 74, 0.1)', color: '#16a34a', border: '1px solid rgba(22, 163, 74, 0.2)', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px' },
         error:   { background: 'rgba(220, 38, 38, 0.1)', color: '#dc2626', border: '1px solid rgba(220, 38, 38, 0.2)', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px' },
         card:    { background: 'var(--bg-card)', borderRadius: '12px', padding: '1.5rem', border: '1px solid var(--border-color)', marginBottom: '1.5rem' },
@@ -70,24 +95,28 @@ function ProfileContent() {
                             <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
                                 BMI under 18.5 = Underweight · 18.5–24.9 = Normal · 25–29.9 = Overweight · 30+ = Obese
                             </div>
-                           <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                                {bmi?.weight_source === 'weight_log'
-                                    ? `Based on latest weight log (${bmi.weight_used} kg) & height in profile`
-                                    : 'Based on height & weight saved in your profile'}
-                            </div>
                         </div>
                     </div>
                 )}
 
-                {/* Profile form */}
                 <div style={s.card}>
                     <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '0 0 1rem', color: 'var(--text-main)' }}>Personal Information</h3>
                     {message && <div style={s.success}>{message}</div>}
                     {error   && <div style={s.error}>{error}</div>}
                     <form onSubmit={handleSubmit}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px', marginBottom: '14px' }}>
+                            {/* Birthday Input with Age Preview */}
+                            <div>
+                                <label style={s.label}>
+                                    Birthday {form.birthday && `(${calculateAge(form.birthday)} years old)`}
+                                </label>
+                                <input
+                                    style={s.input} type="date" name="birthday"
+                                    value={form.birthday || ''} onChange={handleChange}
+                                />
+                            </div>
+
                             {[
-                                { name: 'age',           label: 'Age',                   placeholder: '25',  type: 'number', step: '1' },
                                 { name: 'weight',        label: 'Current Weight (kg)',    placeholder: '70',  type: 'number', step: '0.1' },
                                 { name: 'height',        label: 'Height (cm)',            placeholder: '175', type: 'number', step: '0.1' },
                                 { name: 'target_weight', label: 'Target Weight (kg)',     placeholder: '65',  type: 'number', step: '0.1' },
@@ -121,9 +150,6 @@ function ProfileContent() {
                         </div>
 
                         <h3 style={{ fontSize: '14px', fontWeight: '600', margin: '1rem 0', color: 'var(--text-main)' }}>🎯 Daily Goals</h3>
-                        <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '-8px 0 12px' }}>
-                            These targets are used on your dashboard to track daily progress.
-                        </p>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', marginBottom: '14px' }}>
                             {[
                                 { name: 'daily_steps_goal',          label: 'Steps Goal',          placeholder: '8000' },

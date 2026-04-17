@@ -14,7 +14,8 @@ return new class extends Migration
        Schema::create('user_profiles', function (Blueprint $table) {
         $table->id();
         $table->foreignId('user_id')->constrained()->onDelete('cascade');
-        $table->integer('age')->nullable();
+        // $table->integer('age')->nullable();
+        $table->date('birthday')->nullable();
         $table->decimal('weight', 5, 2)->nullable();
         $table->decimal('height', 5, 2)->nullable();
         $table->enum('gender', ['male', 'female', 'other'])->nullable();

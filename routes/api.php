@@ -54,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Admin only routes
     Route::middleware('isAdmin')->group(function () {
         Route::get('/admin/users', [AdminController::class, 'index']);
+         Route::post('/admin/users', [AdminController::class, 'store']);
         Route::put('/admin/users/{id}/role', [AdminController::class, 'updateRole']);
         Route::delete('/admin/users/{id}', [AdminController::class, 'destroy']);
 

@@ -21,7 +21,8 @@ class UserProfileController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'age'                        => 'nullable|integer|min:1|max:120',
+            // 'age'                        => 'nullable|integer|min:1|max:120',
+           'birthday' => 'nullable|date_format:Y-m-d|before:today',
             'weight'                     => 'nullable|numeric|min:1|max:500',
             'height'                     => 'nullable|numeric|min:1|max:300',
             'gender'                     => 'nullable|in:male,female,other',

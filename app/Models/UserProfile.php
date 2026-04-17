@@ -11,7 +11,7 @@ class UserProfile extends Model
 
     protected $fillable = [
         'user_id',
-        'age',
+        'birthday',
         'weight',
         'height',
         'gender',
@@ -26,7 +26,11 @@ class UserProfile extends Model
     // 2. ADD THIS SECTION
     // This tells Laravel: "Always treat this column as a true boolean (true/false)"
     protected $casts = [
+        'daily_steps_goal' => 'integer',
+        'daily_calories_goal' => 'integer',
+        'daily_active_minutes_goal' => 'integer',
         'is_dark_mode' => 'boolean',
+        'birthday' => 'date:Y-m-d',
     ];
 
     // Relationship — a profile belongs to one user
