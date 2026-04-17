@@ -226,16 +226,28 @@ private string $tz = 'Asia/Manila';
     ];
 }
 
-    private function getBMI($user)
+   private function getBMI($user)
     {
         $profile = $user->profile;
 
-        if (!$profile || !$profile->weight || !$profile->height) {
+        if (!$profile || !$profile->height) {
             return ['bmi' => null, 'category' => null, 'message' => 'Add your weight and height in Profile to see BMI'];
         }
 
+        // FIX: Added orderBy('id', 'desc') to ensure the absolute latest log is used
+        $latestWeightLog = $user->weightLogs()
+            ->orderBy('recorded_date', 'desc')
+            ->orderBy('id', 'desc')
+            ->first();
+
+        $weight = $latestWeightLog?->weight ?? $profile->weight ?? null;
+
+        if (!$weight) {
+            return ['bmi' => null, 'category' => null, 'message' => 'Log your weight to see BMI'];
+        }
+
         $heightM = $profile->height / 100;
-        $bmi     = round($profile->weight / ($heightM * $heightM), 1);
+        $bmi     = round($weight / ($heightM * $heightM), 1);
 
         $category = match(true) {
             $bmi < 18.5 => 'Underweight',
@@ -252,10 +264,12 @@ private string $tz = 'Asia/Manila';
         };
 
         return [
-            'bmi'      => $bmi,
-            'category' => $category,
-            'color'    => $color,
-            'message'  => "BMI {$bmi} — {$category}",
+            'bmi'           => $bmi,
+            'category'      => $category,
+            'color'         => $color,
+            'weight_used'   => $weight,
+            'weight_source' => $latestWeightLog ? 'weight_log' : 'profile',
+            'message'       => "BMI {$bmi} — {$category}",
         ];
     }
 

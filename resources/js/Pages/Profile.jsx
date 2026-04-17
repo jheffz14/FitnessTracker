@@ -52,13 +52,23 @@ function ProfileContent() {
         } finally { setLoading(false); }
     };
 
+    // --- UPDATED LOGIC ---
     const handleWeightLog = async (e) => {
         e.preventDefault();
         try {
             await api.post('/api/weight-logs', weightForm);
             setWMessage('Weight logged!');
+
+            // 1. Instantly update the 'Current Weight' box in the profile form
+            setForm(prev => ({ ...prev, weight: weightForm.weight }));
+
+            // 2. Clear the log inputs
             setWeightForm({ weight: '', recorded_date: new Date().toLocaleDateString('en-CA'), notes: '' });
+
+            // 3. Refresh the chart data
             fetchWeightLogs();
+
+            // 4. Fetch the newly recalculated BMI and apply it
             const res = await api.get('/api/stats/summary');
             setBmi(res.data.bmi);
         } catch (err) {
@@ -67,9 +77,13 @@ function ProfileContent() {
     };
 
     const handleDeleteWeight = async (id) => {
-        if (!confirm('Delete?')) return;
+        if (!window.confirm('Delete?')) return;
         await api.delete(`/api/weight-logs/${id}`);
         fetchWeightLogs();
+
+        // Refresh BMI after deletion in case it changes
+        const res = await api.get('/api/stats/summary');
+        setBmi(res.data.bmi);
     };
 
     const formatDate = (d) => {
@@ -113,8 +127,10 @@ function ProfileContent() {
                             <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
                                 BMI under 18.5 = Underweight · 18.5–24.9 = Normal · 25–29.9 = Overweight · 30+ = Obese
                             </div>
-                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                                Based on height & weight saved in your profile
+                           <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                                {bmi?.weight_source === 'weight_log'
+                                    ? `Based on latest weight log (${bmi.weight_used} kg) & height in profile`
+                                    : 'Based on height & weight saved in your profile'}
                             </div>
                         </div>
                     </div>
