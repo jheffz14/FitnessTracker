@@ -41,6 +41,7 @@ export default function Navbar() {
         { label: current.startsWith('/admin') ? '⬅️ Dashboard' : '📊 Dashboard', href: '/dashboard' },
         { label: '🏃 Exercise', href: '/exercise' },
         { label: '❤️ Heart Rate', href: '/heart-rate' },
+        { label: '⚖️ Weight Log', href: '/weight-log' },
         { label: '👤 Profile', href: '/profile' },
     ];
 

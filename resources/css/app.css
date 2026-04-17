@@ -2,6 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/* --- ADD THIS BLOCK --- */
+html, body {
+  margin: 0;
+  padding: 0;
+  /* Ensure the body can grow as long as the content */
+  height: auto;
+  min-height: 100%;
+  /* Allow vertical scrolling, hide horizontal mess */
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: var(--bg-main);
+}
+
+/* Fix for iOS momentum scrolling */
+#root, #app {
+  height: auto;
+  min-height: 100vh;
+}
+/* ---------------------- */
+
 
 [data-theme="dark"] {
   --bg-main: #111827;
