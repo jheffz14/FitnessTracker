@@ -36,7 +36,8 @@ export default function AdminUsers() {
     useEffect(() => {
         const delay = setTimeout(() => {
             setCurrentPage(1);
-            fetchUsers(1, search);
+            // fetchUsers(1, search);
+            fetchUsers(currentPage, search);
         }, 400);
         return () => clearTimeout(delay);
     }, [search]);
@@ -49,9 +50,17 @@ export default function AdminUsers() {
             setIsModalOpen(false);
             setNewUser({ name: '', email: '', password: '', role: 'user' });
             setMessage('User created successfully!');
-            fetchUsers(1, search);
+            // fetchUsers(1, search);
+            fetchUsers(currentPage, search);
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to create user.');
+            // setError(err.response?.data?.message || 'Failed to create user.');
+            if (err.response?.data?.errors) {
+                const errors = err.response.data.errors;
+                const firstError = Object.values(errors)[0][0];
+                setError(firstError);
+            } else {
+                setError(err.response?.data?.message || 'Failed to create user.');
+            }
         }
     };
 

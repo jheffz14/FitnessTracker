@@ -14,7 +14,8 @@ return new class extends Migration
         Schema::create('exercise_logs', function (Blueprint $table) {
         $table->id();
         $table->foreignId('user_id')->constrained()->onDelete('cascade');
-        $table->enum('type', ['walking', 'running', 'cycling', 'swimming', 'gym', 'other']);
+        // $table->enum('type', ['walking', 'running', 'cycling', 'swimming', 'gym', 'other']);
+          $table->string('type');
         $table->date('exercise_date');
         $table->time('start_time');
         $table->time('end_time');

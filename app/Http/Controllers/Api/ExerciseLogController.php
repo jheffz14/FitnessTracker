@@ -78,9 +78,6 @@ class ExerciseLogController extends Controller
            'calories_burned' => $caloriesBurned,
            'weight_used'     => $weightKg,
        ], 201);
-
-
-    return response()->json($log, 201);
 }
 
     public function show(Request $request, $id)
