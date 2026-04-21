@@ -39,3 +39,179 @@ html, body {
   --text-muted: #6b7280;
   --border-color: #e5e7eb;
 }
+
+
+/* ============================================
+   MOBILE RESPONSIVE — DO NOT REMOVE
+   Targets screens 768px wide and below
+   ============================================ */
+
+@media (max-width: 768px) {
+
+    /* ── Navbar ── */
+    .navbar {
+        padding: 0 1rem !important;
+    }
+
+    .navbar > div:first-child {
+        height: 56px;
+    }
+
+    /* Hide desktop links on mobile */
+    .navbar-links {
+        display: none !important;
+    }
+
+    /* Hide username and logout from top bar on mobile */
+    .navbar-username,
+    .navbar-logout {
+        display: none !important;
+    }
+
+    /* Show hamburger button on mobile */
+    .hamburger {
+        display: flex !important;
+    }
+
+    /* ── Page containers ── */
+    div[style*="max-width: 1000px"],
+    div[style*="max-width: 960px"],
+    div[style*="max-width: 900px"],
+    div[style*="max-width: 860px"],
+    div[style*="max-width: 6xl"],
+    .max-w-6xl {
+        padding: 1rem !important;
+    }
+
+    /* ── Dashboard top 3 cards (Streak, BMI, Heart) ── */
+    div[style*="repeat(3, 1fr)"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* ── Dashboard goal ring cards ── */
+    div[style*="repeat(3, 1fr)"] + div[style*="repeat(3, 1fr)"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* ── This week 4-column grid ── */
+    div[style*="repeat(4, 1fr)"] {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+
+    /* ── Weight + Tips side by side → stack ── */
+    div[style*="gridTemplateColumns: '1fr 1fr'"],
+    div[style*='grid-template-columns: 1fr 1fr'] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* ── Exercise type selector buttons ── */
+    div[style*="display: 'flex'"][style*="flexWrap: 'wrap'"] {
+        gap: 6px !important;
+    }
+
+    /* ── Exercise form grid (Date, Start, End) ── */
+    div[style*="repeat(3, 1fr)"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* ── Exercise history table — horizontal scroll ── */
+    table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
+    }
+
+    /* ── Forms: 2-col grids → 1 col ── */
+    div[style*="repeat(2, 1fr)"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* ── Admin tables ── */
+    .overflow-x-auto {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* ── Admin page padding ── */
+    .p-6 {
+        padding: 1rem !important;
+    }
+
+    /* ── Modal fix (AdminUsers create modal) ── */
+    .fixed.inset-0 .w-full.max-w-md {
+        margin: 1rem;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    /* ── Login & Register cards ── */
+    div[style*="maxWidth: '400px'"] {
+        margin: 1rem;
+        width: calc(100% - 2rem) !important;
+        max-width: none !important;
+    }
+
+    /* ── Weight log form (horizontal flex → wrap) ── */
+    form[style*="display: 'flex'"] {
+        flex-direction: column !important;
+    }
+
+    /* ── Heart rate form grid ── */
+    div[style*="gridTemplateColumns: 'repeat(2, 1fr)'"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* ── Profile daily goals (3 col → 1 col) ── */
+    div[style*="repeat(3, 1fr)"][style*="gap: '14px'"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* ── Buttons full width on mobile ── */
+    button[style*="padding: '10px 24px'"] {
+        width: 100%;
+    }
+
+    /* ── Recharts charts — constrain width ── */
+    .recharts-wrapper,
+    .recharts-surface {
+        width: 100% !important;
+    }
+
+    /* ── Dashboard header flex → stack ── */
+    div[style*="justifyContent: 'space-between'"][style*="alignItems: 'center'"] {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 8px !important;
+    }
+}
+
+/* Extra small screens (phones < 480px) */
+@media (max-width: 480px) {
+
+    /* ── Brand text ── */
+    .navbar > div:first-child > div:first-child {
+        font-size: 14px !important;
+    }
+
+    /* ── Streak/BMI/Heart number size ── */
+    span[style*="fontSize: '36px'"] {
+        font-size: 28px !important;
+    }
+
+    /* ── Bar chart height ── */
+    div[style*="height: 180"] {
+        height: 140px !important;
+    }
+
+    /* ── This week → all 1 col on tiny screens ── */
+    div[style*="repeat(4, 1fr)"] {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+
+    /* ── Admin table font ── */
+    table td, table th {
+        font-size: 12px !important;
+        padding: 8px !important;
+    }
+}

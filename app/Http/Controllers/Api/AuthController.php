@@ -68,7 +68,7 @@ class AuthController extends Controller
             return response()->json([
                 'message' => $remaining > 0
                     ? "Invalid credentials. {$remaining} attempts remaining."
-                    : "Too many login attempts. Try again in 15 minutes."
+                    : "Too many login attempts. Try again in 1 minute."
             ], 401);
         }
 
