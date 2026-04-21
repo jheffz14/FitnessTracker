@@ -15,7 +15,7 @@ return new class extends Migration
         $table->id();
         $table->foreignId('user_id')->constrained()->onDelete('cascade');
         // $table->enum('type', ['walking', 'running', 'cycling', 'swimming', 'gym', 'other']);
-          $table->string('type');
+        $table->string('type');
         $table->date('exercise_date');
         $table->time('start_time');
         $table->time('end_time');

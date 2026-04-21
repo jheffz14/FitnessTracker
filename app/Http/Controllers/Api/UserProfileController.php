@@ -27,9 +27,9 @@ class UserProfileController extends Controller
             'height'                     => 'nullable|numeric|min:1|max:300',
             'gender'                     => 'nullable|in:male,female,other',
             'fitness_goal'               => 'nullable|in:lose_weight,build_muscle,improve_endurance,stay_active',
-            'daily_steps_goal'           => 'nullable|integer|min:100|max:100000',
-            'daily_calories_goal'        => 'nullable|integer|min:50|max:10000',
-            'daily_active_minutes_goal'  => 'nullable|integer|min:1|max:1440',
+            'daily_steps_goal'           => 'nullable|integer|min:100|max:1000000',
+            'daily_calories_goal'        => 'nullable|integer|min:50|max:1000000',
+            'daily_active_minutes_goal'  => 'nullable|integer|min:1|max:1000000',
             'target_weight'              => 'nullable|numeric|min:1|max:500',
             'is_dark_mode' => 'nullable|boolean', // Add this line here
         ]);
