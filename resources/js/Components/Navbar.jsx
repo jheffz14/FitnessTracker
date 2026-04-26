@@ -56,7 +56,9 @@ export default function Navbar() {
             {/* ── Top bar (brand + right controls) — unchanged on all sizes ── */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
 
+                <a href="/dashboard">
                 <div style={{ ...styles.brand, color: 'var(--text-main)' }}>🏃 Fitness Tracker</div>
+                </a>
 
                 {/* Desktop links — hidden on mobile via CSS */}
                 <div className="navbar-links" style={styles.links}>
